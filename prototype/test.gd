@@ -27,6 +27,13 @@ func swipe(from: Vector2, distance: float):
 	move_mouse(from + Vector2.DOWN * distance)
 	mouse(from + Vector2.DOWN * distance,false)
 
+func wake(game):
+	game.advance(0,3)
+	assert(game.intro.ready_to_rise())
+	press(KEY_E)
+	game.advance(0,5)
+	assert(not game.intro)
+
 func run():
 	var game = load("res://hall.tscn").instantiate()
 	root.add_child(game)
@@ -41,16 +48,100 @@ func run():
 	assert(game.light_strength(game.MACHINE_LIGHT.x, game.MACHINE_LIGHT, game.LIGHT_RADIUS) == 1.0)
 	assert(game.light_strength(game.MACHINE_LIGHT.x - 200, game.MACHINE_LIGHT, game.LIGHT_RADIUS) == game.light_strength(game.MACHINE_LIGHT.x + 200, game.MACHINE_LIGHT, game.LIGHT_RADIUS))
 	assert(game.light_strength(game.MACHINE_LIGHT.x, game.CEILING, 630) == 0.0)
+	assert(game.intro.darkness() == 1)
 	game.interact()
-	assert(game.phase == 0)
+	press(KEY_E)
+	press(KEY_SPACE)
+	game.advance(-1,3)
+	assert(game.x == game.START_X and game.phase == 0 and game.intro.ready_to_rise())
+	assert(game.intro.darkness() == 0)
+	press(KEY_E)
+	game.advance(1,.7)
+	assert(game.intro.pose() == game.intro.POSES[2])
+	press(KEY_R)
+	assert(not game.intro.rising and game.intro.light_time == 0)
+	game.advance(0,3)
+	press(KEY_E)
+	# Right hand moves from the lapel to the reading pose and back.
+	game.advance(1,1.95)
+	assert(game.intro.pose() == game.intro.POSES[5])
+	game.advance(1,.2)
+	assert(game.intro.pose() == game.intro.POSES[6])
+	game.advance(1,.55)
+	press(KEY_E)
+	assert(game.intro.pose() == game.intro.POSES[7])
+	assert(game.x == game.START_X and not game.badge.visible)
+	game.advance(1,1.23)
+	assert(game.intro.pose() == game.intro.POSES[6])
+	game.advance(1,.13)
+	assert(game.intro.pose() == game.intro.POSES[5])
+	game.advance(1,.15)
+	assert(not game.intro and game.x == game.START_X)
 	game.advance(-1,10)
 	assert(game.x == 125)
 	game.advance(1,10)
 	assert(game.x == 1735)
 	game.reset()
+	wake(game)
 	await process_frame
 	var badge = game.badge
 	var door = game.door
+	var prompt = game.prompt
+	for sample in [[1150,"Үзэх"],[1300,"Шалгах"],[1460,"Унших"],[1512,"Унших"],[1590,"Үзэх"],[1735,"Ашиглах"],[1010,""]]:
+		game.x = sample[0]
+		var chest := Vector2(game.x,game.FLOOR_Y-209)
+		game.draw_interaction(chest)
+		if sample[1].is_empty():
+			assert(not prompt.visible)
+		else:
+			assert(prompt.visible and prompt.position == chest)
+			assert(prompt.key == "E" and prompt.verb == sample[1])
+			if game.x == 1735:
+				assert(prompt.left < 0)
+	# Reading takes priority where the wall, last badge and reader overlap.
+	game.x = game.NOTE_POSITION.x
+	assert(door.in_range(game.x) and game.nearby_badge() == 4)
+	for i in 2:
+		press(KEY_E)
+		assert(game.note.visible and not prompt.visible)
+		for key in [KEY_E,KEY_SPACE,KEY_I,KEY_R,KEY_C]:
+			press(key)
+		game.advance(-1,2)
+		assert(game.note.visible and game.x == game.NOTE_POSITION.x)
+		assert(not badge.visible and not game.recording and game.phase == game.SCAN)
+		assert(door.state == door.LOCKED and door.feedback == 0)
+		press(KEY_ESCAPE)
+		assert(not game.note.visible)
+	game.advance(-1,1)
+	assert(not game.near_note() and not game.note.visible)
+	press(KEY_C)
+	assert(not game.recording)
+	game.x = 274
+	press(KEY_C)
+	assert(not game.recording)
+	game.preview_camera = true
+	press(KEY_E)
+	assert(badge.visible)
+	press(KEY_C)
+	assert(not game.recording)
+	press(KEY_ESCAPE)
+	press(KEY_C)
+	var camera = game.recording
+	assert(camera and camera.embedded and camera.playing)
+	press(KEY_SPACE)
+	assert(not camera.playing)
+	camera.seek(3.0)
+	press(KEY_LEFT)
+	assert(is_equal_approx(camera.clock,71.0/24.0))
+	press(KEY_E)
+	game.advance(1,1)
+	assert(not badge.visible and game.x == 274 and game.phase == game.SCAN)
+	press(KEY_R)
+	assert(camera.playing and camera.clock == 0 and game.x == 274)
+	press(KEY_ESCAPE)
+	assert(not game.recording and game.x == 274)
+	await process_frame
+	game.x = 610
 	press(KEY_I)
 	assert(not badge.visible)
 	game.x = 1590
@@ -81,7 +172,7 @@ func run():
 	press(KEY_ESCAPE)
 	assert(not badge.visible and game.nearby_badge() == 2)
 	for index in [0,3,1,2,4]:
-		game.x = [202,827,1150,449,1590][index]
+		game.x = [183,706,1150,449,1590][index]
 		press(KEY_E)
 		assert(badge.visible and badge.current == index and badge.angles == Vector2.ZERO)
 		assert(badge.material_3d.get_shader_parameter("sheet") == badge.CARDS[index])
@@ -151,6 +242,8 @@ func run():
 	assert(not badge.visible)
 	game.advance(0,absf(game.x - door.STAND_X)/game.SPEED + 0.01)
 	assert(door.state == door.OPENING and door.panel.get_shader_parameter("unlocked"))
+	press(KEY_E)
+	assert(not game.note.visible)
 	press(KEY_I)
 	game.advance(1,0.2)
 	assert(not badge.visible and door.progress == 0 and game.x == door.STAND_X and game.frame == 0)
@@ -162,10 +255,12 @@ func run():
 	press(KEY_R)
 	assert(badge.collected.is_empty())
 	assert(door.state == door.LOCKED and not door.panel.get_shader_parameter("unlocked"))
+	wake(game)
 	game.x = game.STONE.x
 	press(KEY_E)
 	assert(game.phase == 1)
 	game.reset()
+	wake(game)
 	for dir in [1,-1,1]:
 		for step in 300:
 			if game.nearby():
@@ -180,8 +275,8 @@ func run():
 	game.x = 1150
 	press(KEY_E)
 	press(KEY_F)
-	game.x = 1590
-	press(KEY_SPACE)
+	game.x = 1650
+	press(KEY_E)
 	assert(badge.current == 2 and reader.visible and not badge.next.visible)
 	press(KEY_F)
 	assert(door.state == door.LOCKED)
@@ -190,6 +285,16 @@ func run():
 	game.advance(0,1)
 	game.advance(0,2)
 	assert(door.state == door.OPEN and game.phase == game.EXIT)
+	game.x = game.NOTE_POSITION.x
+	press(KEY_E)
+	assert(game.note.visible and door.state == door.OPEN)
+	press(KEY_ESCAPE)
+	game.x = 250
+	press(KEY_C)
+	assert(game.recording)
+	game.recording._process(6.81)
+	assert(not game.recording and game.x == 250 and game.phase == game.EXIT)
+	assert(door.state == door.OPEN and badge.collected == [2])
 	game.x = 1700
 	press(KEY_SPACE)
 	assert(game.phase == game.END)
@@ -197,8 +302,8 @@ func run():
 	game.advance(1,1)
 	assert(game.x == end_x)
 	game.reset()
-	assert(game.x == 610 and game.phase == 0)
+	assert(game.x == game.START_X and game.phase == 0 and game.intro)
 	game.queue_free()
 	await create_timer(0.1).timeout
-	print("PASS: swipe, movement, badges, mouse, reader, rejection, unlock, swing, tasks, exit, restart")
+	print("PASS: reveal, wake, phone, paper note, hidden archive, monitor, playback, return, swipe, movement, badges, mouse, reader, rejection, unlock, swing, tasks, exit, restart")
 	quit()

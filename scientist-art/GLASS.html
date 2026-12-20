@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="mn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICARUS · Шилний чимээ</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1116;color:#e3e5df;font:16px/1.5 system-ui,sans-serif;margin:0}main{max-width:1000px;margin:5vh auto;padding:20px}header,footer,.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}header,small,footer{font:14px monospace;color:#a1b1bd}header{border-bottom:1px solid #33434f;padding-bottom:14px}h1{font-size:clamp(26px,4vw,39px);margin:22px 0 6px}p{margin:0 0 18px;color:#bbc7d0}svg{display:block;width:100%;background:#121d26;border:1px solid #334653}text{font:17px system-ui,sans-serif;fill:#acc0cf;text-anchor:middle}.lit{fill:#ffd997}.hunt{fill:#ed9687}button{cursor:pointer;color:#dae6eb;background:#1b2a34;border:1px solid #475f6c;padding:12px 17px;font:inherit;border-radius:4px}button:hover:enabled,button:focus-visible{border-color:#ffd997}button:disabled{opacity:.4;cursor:default}#go:enabled,#grab:enabled{background:#efca92;color:#14191b}#note{min-height:3.6em;color:#ffda99;padding:17px 0;margin:0}footer{border-top:1px solid #33434f;padding-top:18px;margin-top:24px}#reset{font-size:14px;padding:8px 12px}#stock{color:#9bcad9}.row{justify-content:flex-start}#go{margin-left:auto}@media(max-width:680px){button{flex:auto;padding:10px;font-size:14px}main{margin:0 auto;padding:14px}#note{min-height:6em}}
+[hidden]{display:none!important}
+#safe{padding:clamp(16px,5vw,46px);background:#101b1c;border:1px solid #465952;color:#c2ded0}
+#terminal{margin:0 auto 26px;max-width:510px;border:12px solid #333e3e;outline:1px solid #657066;border-radius:12px;box-shadow:0 9px 0 #182224;background:repeating-linear-gradient(#0c1e19 0 2px,#10241e 2px 4px);padding:22px;font:16px/1.6 monospace;color:#a6dab3}
+#terminal h2{font-size:22px;color:#d1ecd8;margin:14px 0}
+#terminal small{color:#93b69c}
+#save{background:#aed4b7;color:#122318}
+#resume{font-size:14px}
+</style>
+<main>
+<header><span id="place"></span><span>ТОГЛОХ СХЕМ · 03</span></header>
+<section id="safe">
+<div id="terminal">
+<small>ICARUS &nbsp; / &nbsp; АЮУЛГҮЙ ӨРӨӨ</small>
+<h2 id="room"></h2>
+<div id="record"></div>
+</div>
+<p id="hint" aria-live="polite"></p>
+<div class="row">
+<button id="save">S · Хадгалах</button>
+<button id="next"></button>
+<button id="resume">R · Хадгалснаа ачаалах</button>
+</div>
+</section>
+<section id="encounter" hidden>
+<h1>Шилний чимээ</h1>
+<p>Араатан шил хагарахыг өрөөний нөгөө үзүүрээс ч сонсоно. Улаан зурвас нь түүний харах хүрээ. Ширээний ард нуугдаж, зам чөлөөлөгдөхийг хүлээ.</p>
+<svg viewBox="0 0 960 316" role="img" aria-label="Ширээний ард тоглогч, баруун талд араатан, цаана нь гарц">
+<defs>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1d2d39"/></pattern>
+<pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L10 0" stroke="#435463"/></pattern></defs>
+<rect width="960" height="316" fill="url(#grid)"/>
+<path d="M28 231V32H930V231M28 231H930" stroke="#405666" stroke-width="3" fill="none"/>
+<path d="M834 231V111H904V231" fill="#203734" stroke="#76a993" stroke-width="3"/><path d="M856 165H882L872 155M882 165L872 175" stroke="#91d9b7" stroke-width="3" fill="none"/>
+<text x="867" y="92">Гарц</text>
+<g id="paths" opacity=".55" stroke="#91cadb" stroke-width="2" stroke-dasharray="5 7" fill="none"><path d="M314 166Q212 -19 100 225M314 166Q528 -55 740 225"/></g>
+<g fill="none" stroke="#85b9c8" stroke-width="2"><circle cx="100" cy="222" r="9"/><circle cx="740" cy="222" r="9"/></g>
+<text x="100" y="271">Зүүн үзүүр</text><text x="740" y="271">Хаалганы дэргэд</text>
+<g id="shards" fill="#b2e2ec"></g>
+<circle id="sound" fill="none" stroke="#c3eefd" stroke-width="2" cy="225"/>
+<path id="sight" fill="#ed766127" stroke="#ed968780" stroke-dasharray="4 5"/>
+<g id="player"><text y="114" class="lit">Чи</text><circle cy="160" r="12" fill="#ffe1a8"/><path d="M-15 211L-11 177L0 172L12 179L17 211Z" fill="#d4ba96"/></g>
+<rect x="238" y="184" width="152" height="46" fill="#243444"/><rect x="238" y="184" width="152" height="46" fill="url(#hatch)"/><path d="M230 184H398" stroke="#8495a3" stroke-width="6"/>
+<text x="314" y="271">Халхавч</text>
+<g id="beast"><text y="77" class="hunt">Араатан</text><path d="M0 166L-31 218L-10 211L0 221L17 207L31 218Z" fill="#bc675d"/><circle cy="200" r="37" stroke="#ed9687" fill="none" stroke-dasharray="3 6"/><path id="eye" stroke="#f7c4b4" stroke-width="4" d="M-15 194H-6"/></g>
+<g id="spare" transform="translate(292 171)"><path d="M-4 -12H4V-5L9 1V10H-9V1L-4 -5Z" fill="#92c8d4" stroke="#c9f2fe"/></g>
+<g id="bottle"><path d="M-4 -12H4V-5L9 1V10H-9V1L-4 -5Z" fill="#92c8d4" stroke="#c9f2fe"/></g>
+</svg>
+<p id="note" aria-live="polite"></p>
+<div class="row">
+<button id="grab">E · Шил авах</button><button id="left">← Зүүн тийш шидэх</button><button id="right">Баруун тийш шидэх →</button><button id="go">D · Гарц руу явах</button>
+</div>
+<footer><span id="stock"></span><span id="state"></span><button id="reset">R · Буцаж ачаалах</button></footer>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id), put=(id,x,y=0)=>el(id).setAttribute('transform','translate('+x+' '+y+')');
+const sightRange=118, stepRange=66, catchRange=42;
+const rooms=['01 · Туршилтын танхим','03 · Цахилгааны өрөө','04 · Ажиглалтын тасаг'];
+const saveKey='icarus.glass.manual.v1';
+let room=0,saved=null,temporary=false;
+try{
+ const value=localStorage.getItem(saveKey);
+ if(value==='0'||value==='1')saved=Number(value)
+}catch{temporary=true}
+let x,m,dest,count,held,flight,wait,walking,over,ring,phase,facing,detected,restartTimer;
+function note(s){el('note').textContent=s}
+function showRoom(index,message){
+ clearTimeout(restartTimer);
+ room=index;
+ el('place').textContent='ICARUS  /  '+rooms[room];
+ el('safe').hidden=room===2;
+ el('encounter').hidden=room!==2;
+ if(room===2){reset();return}
+ over=true;walking=false;ring=flight=wait=0;phase='';
+ el('room').textContent=rooms[room];
+ el('record').textContent=saved===null?'Хадгалсан тоглолт алга':'Сүүлд хадгалсан — '+rooms[saved];
+ el('resume').disabled=saved===null;
+ el('next').textContent=room===0?'D · Цахилгааны өрөө рүү':'D · Ажиглалтын тасаг руу';
+ el('hint').textContent=message||(room===0?'Энд араатан орохгүй. Хуучин компьютерт явцаа хадгалах эсвэл цааш явж болно.':'Цаад өрөөнд араатан байна. Цааш явахаас өмнө хадгалах уу?')
+}
+function loadSave(){
+ if(saved===null)showRoom(0,'Хадгалсан тоглолт байхгүй тул эхнээс нь эхэллээ.');
+ else showRoom(saved,'Хадгалсан өрөөндөө буцаж ирлээ.')
+}
+el('save').onclick=()=>{
+ if(room===2)return;
+ saved=room;
+ try{localStorage.setItem(saveKey,String(room));temporary=false}catch{temporary=true}
+ showRoom(room,temporary?'Зөвхөн энэ хуудсыг хаах хүртэл хадгаллаа.':'Явцыг энэ хөтөч дээр хадгаллаа.')
+};
+el('next').onclick=()=>{if(room<2)showRoom(room+1)};
+el('resume').onclick=loadSave;
+function reset(){
+ clearTimeout(restartTimer);
+ el('player').style.visibility='visible';
+ x=314;m=620;count=2;held=walking=over=false;flight=wait=ring=0;phase='Харуулдаж байна';
+ facing=-1;detected='';
+ el('shards').replaceChildren();note('Ширээн дээрх шилнээс нэгийг ав. Чимээ хаана гарахыг чи шийднэ.');paint()
+}
+function paint(){
+ put('player',x);put('beast',m);
+ const edge=Math.max(28,Math.min(930,m+facing*sightRange));
+ el('sight').setAttribute('d','M'+m+' 194L'+edge+' 142V230Z');
+ el('eye').setAttribute('transform','scale('+(-facing)+' 1)');
+ el('beast').firstElementChild.setAttribute('y',Math.abs(m-x)<96?64:97);
+ el('grab').disabled=over||walking||held||flight>0||!count;
+ el('left').disabled=el('right').disabled=over||walking||!held;
+ el('go').disabled=over||walking||flight>0;
+ el('stock').textContent='Ширээн дээр '+count+' шил'+(held?' · Гарт 1 шил':'');
+ el('state').textContent=phase;
+ el('paths').style.visibility=held?'visible':'hidden';
+ el("spare").style.visibility=count===2||count>0&&(held||flight)?"visible":"hidden";
+ el('bottle').style.visibility=held||flight||count?'visible':'hidden';
+ if(!flight)put('bottle',held?x+22:count===1?292:266,held?157:171);
+ el('sound').setAttribute('opacity',ring);el('sound').setAttribute('r',(1-ring)*64)
+}
+el('grab').onclick=()=>{held=true;count--;note('Шил хаана хагарахыг сонго. Араатан чимээ гарсан цэг рүү очно.');paint()};
+function toss(to){
+ dest=to;held=false;flight=.65;ring=0;phase='Шил нисэж байна';note('Шил хагартал халхавчиндаа үлд.');paint()
+}
+el('left').onclick=()=>toss(100);el('right').onclick=()=>toss(740);
+el('go').onclick=()=>{walking=true;note('Гарц руу хөдөллөө.');paint()};
+el('reset').onclick=loadSave;
+function finish(win){
+ over=true;walking=false;ring=wait=0;
+ if(win){
+  phase='Гарцад хүрлээ';
+  note('Араатан шилний чимээнд сатаарах зуур чи гарч чадлаа.');
+  return
+ }
+ phase='Чи үхлээ';
+ el('player').style.visibility='hidden';
+ note(detected+(saved===null?' Хадгалалт байхгүй тул эхнээс нь эхэлнэ.':' Буцах цэг — '+rooms[saved]));
+ restartTimer=setTimeout(loadSave,2000)
+}
+function advancePlayer(dt){
+ x+=dt*196;
+ const gap=x-m;
+ if(!detected){
+  if(gap*facing>=0&&Math.abs(gap)<=sightRange)detected='Араатан чамайг олж харлаа.';
+  else if(Math.abs(gap)<=stepRange)detected='Араатан хөлийн чимээг чинь сонслоо.';
+  if(detected){phase='Хөөж байна';wait=0;note(detected)}
+ }
+ if(detected){
+  facing=Math.sign(gap)||facing;
+  m+=facing*Math.min(Math.abs(gap),dt*340);
+ }
+ if(Math.abs(x-m)<=catchRange)finish(false);
+ else if(x>=863)finish(true)
+}
+function step(dt){
+ if(over)return;
+ ring=Math.max(0,ring-dt);
+ if(flight>0){
+  flight=Math.max(0,flight-dt);let u=1-flight/.65;
+  put('bottle',336+(dest-336)*u,157+68*u-360*u*(1-u));
+  if(!flight){
+   phase='Чимээ рүү явж байна';facing=Math.sign(dest-m)||facing;ring=1;wait=0;el('sound').setAttribute('cx',dest);
+   let bits=document.createElementNS('http://www.w3.org/2000/svg','path');
+   bits.setAttribute('d','M'+(dest-22)+' 228l9 -9 3 9h6l5 -12 4 12h6l8 -6 3 6Z');el('shards').append(bits);
+   note(dest===100?'Араатан ойртож байна. Ширээний ард хүлээ.':'Араатан хаалганы дэргэд очлоо. '+(count?'Өөр шил аваад эсрэг зүгт шидэж болно.':'R дарж дахин оролдоорой.'))
+  }
+ }else if(phase==='Чимээ рүү явж байна'||phase==='Буцаж байна'){
+  let old=m;m+=Math.sign(dest-m)*Math.min(Math.abs(dest-m),dt*168);
+  if(!walking&&old>=238&&m<238)note('Араатан өнгөрлөө. Одоо гарц руу яв!');
+  if(m===dest){
+   if(dest===620){phase='Харуулдаж байна';if(!walking)note(count||held?'Араатан буцаж ирлээ. Дахин шил шидэж болно.':'Шил дууслаа. R дарж буцаж ачаална уу.')}
+   else{phase='Чимээг шалгаж байна';wait=4}
+  }
+ }else if(wait>0){
+  wait-=dt;if(wait<=0){dest=620;facing=Math.sign(dest-m);phase='Буцаж байна';if(!walking)note('Араатан буцаж байна.')}
+ }
+ if(walking)advancePlayer(dt);
+ paint()
+}
+addEventListener('keydown',e=>{
+ const keys=room===2?{KeyE:'grab',ArrowLeft:'left',ArrowRight:'right',KeyD:'go',KeyR:'reset'}:{KeyS:'save',KeyD:'next',KeyR:'resume'};
+ let id=keys[e.code];
+ if(id&&!e.repeat){e.preventDefault();el(id).click()}
+});
+showRoom(0);let last=performance.now();
+function frame(t){if(flight||wait>0||walking||ring||phase==='Чимээ рүү явж байна'||phase==='Буцаж байна')step(Math.min(.08,(t-last)/1000));last=t;requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script>
+</html>

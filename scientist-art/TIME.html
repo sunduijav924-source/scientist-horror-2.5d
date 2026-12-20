@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="mn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICARUS · Тасарсан гарц</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090e15;color:#e0e4ea;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1050px;margin:3vh auto;padding:20px}
+header,footer,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header,footer{font:14px monospace;color:#a5b4c7}
+h1{font-size:clamp(25px,4vw,36px);margin:16px 0 3px}
+p{margin:0 0 18px;color:#b6c3d5}
+#stage{position:relative;background:#0c121c;isolation:isolate;overflow:hidden;border:1px solid #344154}
+svg{display:block;width:100%}
+#stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 47% 48%,transparent 49%,#03060c8a 100%)}
+#time{color:#f5ce91}#note{margin:14px 0;color:#f5ce91;min-height:3em}
+button{font:inherit;padding:10px 15px;color:#dce5eb;background:#172331;border:1px solid #46586e;border-radius:4px;cursor:pointer}
+button:hover:enabled,button:focus-visible{border-color:#ffdc98}
+button:disabled{opacity:.4;cursor:default}
+#shift:enabled{background:#eac38a;color:#10151c}
+#shift.auto{opacity:1;color:#ffc083;border-color:#ad7353;font-variant-numeric:tabular-nums;cursor:default}
+footer{border-top:1px solid #2b3748;margin-top:18px;padding-top:12px}
+#restart{font-size:14px;padding:7px 12px}
+.past .now,.before,#ladder{display:none}.past .before,.solved #ladder{display:inline}.solved #rope{display:none}
+@media(max-width:700px){main{padding:12px}button{font-size:14px;flex:auto}#note{min-height:5em}p{font-size:14px}}
+</style>
+<main>
+<header><span>ICARUS &nbsp; / &nbsp; 02 · ШАТНЫ ХОНГИЛ</span><span id="time"></span></header>
+<h1>Тасарсан гарц</h1>
+<p>№2 · Баруун талын эвхдэг шатыг буулга. Цайвар тэмдэг дээр T дарж үеэ солино. Шар тэмдэг дээр үе өөрөө солигдоно.</p>
+<div id="stage">
+<svg viewBox="0 0 1000 405" role="img" aria-label="Хонгилын зүүн талд №2, дунд нь төмөр хаалт, баруун талд доош буух шат">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#101724"/><stop offset=".66" stop-color="#354866"/><stop offset="1" stop-color="#101926"/></linearGradient>
+<linearGradient id="beam" x2="0" y2="1"><stop stop-color="#adcbef" stop-opacity=".42"/><stop offset="1" stop-color="#9bb5dc" stop-opacity=".01"/></linearGradient>
+<pattern id="bars" width="19" height="300" patternUnits="userSpaceOnUse"><path d="M7 0V300" stroke="#070b11" stroke-width="9"/><path d="M12 0V300" stroke="#4d5050" stroke-width="1.6"/></pattern>
+<pattern id="steps" width="48" height="16" patternUnits="userSpaceOnUse"><path d="M0 5H48" stroke="#ae986e" stroke-width="4"/></pattern>
+<pattern id="warning" width="24" height="14" patternUnits="userSpaceOnUse" patternTransform="skewX(-32)"><rect width="24" height="14" fill="#11121b"/><rect width="10" height="14" fill="#95774d"/></pattern>
+<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".072 .18" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="5"/></filter>
+<g id="rail" stroke="#0a1019" fill="none"><path d="M0 292V213H155V292M0 250H155" stroke-width="7"/><path d="M0 209H155" stroke="#64758b" stroke-width="2"/></g>
+<g id="span"><use href="#rail"/><path d="M-5 294H160" stroke="#060a11" stroke-width="26"/><path d="M-5 280H160" stroke="#6d7782" stroke-width="4"/></g>
+<g id="lamp"><path d="M-53 57H56L132 285H-132Z" fill="url(#beam)"/><path d="M-61 50H61" stroke="#090e16" stroke-width="16"/><path d="M-52 57H54" stroke="#c4d2d7" stroke-width="4"/></g>
+<g id="mark"><path d="M-15 286L0 282L15 286L0 290Z" fill="none" stroke="#c0d8de" stroke-width="2"/></g>
+</defs>
+<rect width="1000" height="405" fill="url(#wall)"/>
+<g filter="url(#rough)">
+<path fill="#101621" d="M0 0H1000V34L861 29L841 45L561 34L456 45L390 30L72 54V310H0Z"/>
+<path d="M3 238L311 17H382L94 239H216L415 76L256 248L65 276Z M539 187L764 33H880L638 162L699 91L562 217Z" fill="#7188a0" opacity=".12"/>
+<path stroke="#111b28" stroke-width="11" fill="none" d="M0 96H422V281M0 114H404V280M645 295V85H1000M663 289V105H1000"/>
+<path d="M360 0V267M874 0V274" stroke="#192535" stroke-width="19"/>
+<path d="M0 278H1000V405H0Z" fill="#060a11"/>
+<path d="M0 364L200 298L358 314L207 397H638L784 319H992L895 396H1000V405H0Z" fill="#151f2c"/>
+<use href="#lamp" x="120"/><use href="#lamp" x="486"/><use href="#lamp" x="873"/>
+<g class="before">
+<rect width="1000" height="405" fill="#eaca93" opacity=".10"/>
+<use href="#span" x="176"/><use href="#span" x="670"/>
+<rect x="435" y="56" width="122" height="222" fill="url(#bars)"/>
+<path stroke="#0c0d13" stroke-width="12" d="M435 44V280M557 44V280M435 148H557M435 268H557"/>
+<rect x="430" y="258" width="132" height="14" fill="url(#warning)"/>
+</g>
+<g class="now">
+<path d="M435 39H557V79L551 96L530 82L511 115L490 88L476 125L470 78L449 104L435 87Z" fill="url(#bars)"/>
+<path d="M345 83L355 156L348 140L357 228L333 181L338 241L314 162L309 165L315 105Z M675 87L709 97L688 110L706 184L684 156L688 213L669 185Z" fill="#161a25"/>
+<path stroke="#090c12" fill="none" stroke-width="5" d="M151 16Q253 185 358 12M183 11Q233 92 284 64L278 171L257 192M613 15Q720 134 958 6M728 63L734 185L750 207"/>
+<use href="#span" transform="translate(178 1) rotate(55 0 280)"/>
+<path stroke="#10111a" fill="none" stroke-width="7" d="M335 290V212L302 246L282 304M670 289V213L690 218L731 311M815 291V210L787 232L779 270"/>
+<path d="M674 284L738 332L711 349L754 402L663 399Z M133 279L198 287L210 354L180 326Z" fill="#0c111b"/>
+</g>
+<path d="M0 280H182L179 309H0Z M325 280H680L673 309H321Z M809 279H1000V309H807Z" fill="#0a0c12"/>
+<path stroke="#65778e" stroke-width="3" d="M0 280H182M325 280H680M810 280H1000"/>
+<path d="M427 43H570V75H427Z" fill="#080b12"/>
+<circle cx="498" cy="64" r="5" fill="#ec8a58"/>
+<path d="M800 250L880 131V214L816 279Z" fill="#121b26"/>
+</g>
+<g stroke="#bca37c" stroke-width="4" fill="url(#steps)">
+<rect x="924" y="199" width="44" height="77"/>
+<rect id="ladder" x="924" y="276" width="44" height="128"/>
+</g>
+<path id="rope" d="M920 202H905V244" stroke="#e9c280" stroke-width="4" fill="none"/>
+<use href="#mark" x="110"/><use href="#mark" x="384"/><use href="#mark" x="866"/>
+<g stroke="#ffbb72" fill="none" stroke-width="2.5">
+<ellipse cx="612" cy="287" rx="20" ry="5"/>
+<path d="M584 300H640" opacity=".3"/>
+<path id="remaining" d="M584 300H640" pathLength="4" stroke-dasharray="4 4"/>
+</g>
+<g id="person">
+<ellipse cy="279" rx="42" ry="5" fill="#07090c" opacity=".9"/>
+<svg id="cel" x="-65" y="122.59" width="130" height="169" viewBox="-12 0 392 510" preserveAspectRatio="none">
+<image href="../prototype/camera/actors.png" width="1536" height="1024" style="filter:brightness(1.55)"/>
+</svg>
+</g>
+<path d="M0 0H44L37 312L98 341L74 344L197 375L236 405H0Z M1000 0V405H960L982 305L975 173L991 98L946 0Z M180 0H883L827 22L695 17L507 27L415 14L352 26Z" fill="#05070b" filter="url(#rough)"/>
+</svg>
+</div>
+<p id="note" aria-live="polite"></p>
+<div class="actions">
+<button id="back">A · Зүүн</button>
+<button id="shift">T · Үе солих</button>
+<button id="forward">D · Баруун</button>
+<button id="lower">E · Шат буулгах</button>
+</div>
+<footer><span id="position"></span><button id="restart">R · Эхнээс нь</button></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const stops=[110,384,612,866], blocked=['Шал цөмөрчээ.','Төмөр хаалт буусан байна.','Энд бас шал цөмөрчээ.']
+const autoStop=2, cycleSeconds=4
+let at,past,done,walk,dir,timer,seconds
+function showMode(){
+ const auto=at===autoStop&&!walk
+ el('shift').className=auto?'auto':''
+ el('shift').disabled=done||!!walk||auto
+ el('shift').textContent=auto?'Үе солигдоход '+seconds+' сек':'T · Үе солих'
+ el('remaining').setAttribute('stroke-dashoffset',auto?cycleSeconds-seconds:0)
+}
+function beginCycle(){
+ seconds=cycleSeconds
+ timer=setInterval(()=>{
+  seconds--
+  if(seconds>0){showMode();return}
+  past=!past
+  seconds=cycleSeconds
+  draw(past?'Гүүр бүтэн боллоо. Баруун тийш гарах боломжтой.':'Гүүр нурлаа. Дараагийн солигдолтыг хүлээх эсвэл зүүн тийш буцаж болно.')
+ },1000)
+}
+function pose(x,frame=0){
+ const center=[184,511,959,1313][frame]
+ el('person').setAttribute('transform','translate('+x+' 0) scale('+dir+' 1)')
+ el('cel').setAttribute('viewBox',(center-196)+' 0 392 510')
+}
+function draw(message){
+ el('stage').className=done?'solved':past?'past':''
+ el('time').textContent=past?'ДЭЛБЭРЭЛТИЙН ӨМНӨ':'ДЭЛБЭРЭЛТИЙН ДАРАА'
+ el('position').textContent=done?'03 · Цахилгааны өрөө рүү нэвтрэх зам нээгдлээ':'Тавцан '+(at+1)+' / 4'
+ el('note').textContent=message
+ el('back').disabled=done||!!walk||at===0
+ el('forward').disabled=done||!!walk||at===3
+ showMode()
+ el('lower').disabled=done||!!walk||at!==3
+}
+function reset(){
+ clearInterval(timer)
+ cancelAnimationFrame(walk);walk=0;at=0;dir=1;past=done=false
+ pose(stops[at]);draw('Хонгилын гэрэл анивчихад шалны завсраар бүтэн гишгүүр үзэгдэв.')
+}
+function shift(){
+ if(walk||done||at===autoStop)return
+ past=!past
+ draw(past?'Ослын өмнөх хонгил харагдаж байна.':'Чи одоо цагт буцлаа.')
+}
+function move(step){
+ const target=at+step
+ if(done||walk||target<0||target>=stops.length)return
+ dir=step;pose(stops[at])
+ const span=Math.min(at,target)
+ if(past!==(span!==1)){draw(blocked[span]+(at===autoStop?' Үе солигдохыг хүлээ.':' Нөгөө үед энд юу байсныг ажигла.'));return}
+ // Once a crossing starts the floor stays solid until the next landing.
+ clearInterval(timer)
+ const start=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:1050
+ function tick(t){
+  const u=Math.max(0,Math.min(1,(t-start)/duration))
+  if(u<1){
+   pose(stops[at]+(stops[target]-stops[at])*u,[3,2,3,0][Math.floor(12*u)%4])
+   walk=requestAnimationFrame(tick)
+  }else{
+   at=target;walk=0;pose(stops[at])
+   if(at===autoStop){
+    beginCycle()
+    draw('Энэ тавцанд үе өөрөө солигдоно. Шар зураасыг ажигла.')
+   }else{
+    draw(at===3?'Эвхдэг шатны түгжээ хүрэхээр байна.':'Тавцанд хүрлээ. Цааш явахаас өмнө замаа ажигла.')
+   }
+  }
+ }
+ walk=requestAnimationFrame(tick);draw('Тавцан руу явж байна…')
+}
+function lower(){
+ if(done||walk||at!==3)return
+ if(past){draw('Энэ үеийн түгжээг хөдөлгөж болохгүй. Одоо цагт буцаж үз.');return}
+ done=true;draw('Шат доош задарлаа. №1 энд ирэхдээ энэ шатаар шууд өгсөж чадна.')
+}
+el('restart').onclick=reset;el('shift').onclick=shift;el('lower').onclick=lower
+el('back').onclick=()=>move(-1);el('forward').onclick=()=>move(1)
+addEventListener('keydown',e=>{
+ const key=({KeyA:'back',KeyD:'forward',KeyT:'shift',KeyE:'lower',KeyR:'restart'})[e.code]
+ if(key&&!e.repeat){e.preventDefault();el(key).click()}
+})
+reset()
+</script>
+</html>
