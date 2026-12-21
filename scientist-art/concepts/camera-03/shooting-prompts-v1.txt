@@ -1,0 +1,22 @@
+Prompts prepared by Claude, 2026-12-22, for ART_REQUESTS #4 (Camera 03 · shooting version).
+Storyboard: concepts/camera-03/shooting-storyboard-v1.png. Each atlas must match the existing
+atlases cell for cell so the Godot scene can swap them in (same cell size, same scale, feet on
+one ground line per row). Blood and wounds are NOT decided: keep both atlases bloodless.
+
+──────── A · actors-gun.png (№2 with the pistol) ────────
+Attach: 1 prototype/camera/actors.png · 2 concepts/scientist-02-sheet-v2.png · 3 concepts/lab-stairwell-v3.png
+Save as: concepts/camera-03/actors-gun-v1.png (+ .kra)
+
+Draw a game animation pose atlas, transparent RGBA, 1536×512, STRICT 4 columns × 1 row = 4 separate full body drawings, each centred in its own 384×512 cell exactly like the top row of reference 1, same scale, same ground line, same height as reference 1's figures. Orthographic side view, all facing RIGHT. The SAME 48-year-old man as reference 1 and 2: unkempt dark hair grey at the temples, short beard stubble, NO glasses, long charcoal coat with tall turned-up collar, cool grey shoulder panels, black trousers and boots. He holds a small plain black 1990s semi-automatic pistol in his right hand.
+A — arm straight out at shoulder height, pistol aimed level to the RIGHT, other arm loose, feet planted apart.
+B — the instant after a shot: wrist and pistol kicked up a little, shoulders braced, same feet.
+C — still aiming to the RIGHT but hesitating: arm a little lower and bent, head slightly tilted down, weight back on the rear foot.
+D — pistol lowered along the thigh, shoulders dropped, looking RIGHT.
+Reference 3 controls drawing quality: gritty rough hand painted V3 animation cels, bold dry broken ink slashes, big chunky shapes of pitch black shadow across sleeves and hems, slab of grey on face and cheek, angular minimal details. Very dark subdued palette. No soft modelling, no anime. No muzzle flash, smoke, blood, other people, backdrop, text, borders, ground or cast shadow. True transparent background.
+
+──────── B · colleagues-fall.png (the five staff members hit) ────────
+Attach: 1 prototype/camera/colleagues.png · 2 prototype/team.png · 3 concepts/lab-stairwell-v3.png
+Save as: concepts/camera-03/colleagues-fall-v1.png (+ .kra)
+
+Create a transparent PNG sprite atlas, 1536×538, EXACTLY ONE ROW OF FIVE full-body cels, column widths and order exactly like the top row of reference 1 (cuts at x = 315, 606, 903, 1187), same scale and ground line. The VERY SAME FIVE people as reference 1, same clothes, left to right: slim young clean-shaven man short black hair; ponytailed dark-haired woman; elderly wiry man cropped silver hair; shorter woman short dark brown bob; black-haired bearded sturdy man. Each one caught mid-fall a moment after being shot from the side: knees buckling, torso twisting away, one arm thrown out, head dropping — a pose half way between their startled standing pose in reference 1 and how they lie on the floor in reference 2. Feet or one knee still touching the ground line. Bloodless, no wounds shown.
+Strong angular ink silhouettes and thick broken dry brush, very sparse chiseled planes, large deep black shapes, restrained cool desaturated chalk, matching references 1 and 3 exactly. No anime or digital gloss. No text, no lines between cells, no scene, no ground or cast shadow, no white rim. Transparent.
