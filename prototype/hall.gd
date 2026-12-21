@@ -55,6 +55,13 @@ var taken_by_second: Array[int] = []
 var hall_flask_taken := false
 var depth := 0.0  # №1 rises 35 px behind the walking line and steps forward
 var phone := preload("res://workshop/phone_view.gd").new()
+# Old computers in creature-free rooms (Claude). S saves by hand. Caught → E loads.
+const SaveGame = preload("res://save_game.gd")
+const TERMINALS := {EXIT: 184.0, WORKSHOP: 900.0}
+var save_path := "user://save.json"
+var save_exists := false
+var saved_flash := 0.0
+var save_prompt := preload("res://action_prompt.gd").new()
 var charge_time := 0.0
 var charging := false
 var encounter := preload("res://ward/encounter.gd").new()
@@ -111,6 +118,8 @@ func _ready():
 	add_child(audio)
 	add_child(prompt)
 	add_child(throw_prompt)
+	add_child(save_prompt)
+	save_exists = FileAccess.file_exists(save_path)
 	add_child(badge)
 	add_child(note)
 	add_child(phone)
@@ -186,6 +195,27 @@ func restart():
 		begin_first(false)
 	else:
 		reset()
+
+func near_terminal() -> bool:
+	return not intro and not charging and TERMINALS.has(phase) and absf(x-TERMINALS[phase]) < 110
+
+func save_game() -> bool:
+	if not near_terminal() or glass.state in [Glass.WINDUP, Glass.FLIGHT]:
+		return false
+	if not SaveGame.write(save_path, SaveGame.snapshot(self)):
+		return false
+	save_exists = true
+	saved_flash = 2.
+	queue_redraw()
+	return true
+
+func load_game() -> bool:
+	var data := SaveGame.read(save_path)
+	if data.is_empty():
+		return false
+	SaveGame.apply(self, data)
+	queue_redraw()
+	return true
 
 func reset_workshop():
 	phone.hide()
@@ -268,8 +298,13 @@ func set_room(next:int, spawn:float):
 func passage_input(key:Key):
 	if key == KEY_ESCAPE:
 		get_tree().quit()
+	elif phase == CAUGHT and key == KEY_E:
+		if not load_game():
+			restart()
 	elif phase == WORKSHOP:
-		if key == KEY_R:
+		if key == KEY_S:
+			save_game()
+		elif key == KEY_R:
 			reset_workshop()
 			set_room(WORKSHOP,245)
 		elif key in [KEY_E,KEY_SPACE] and not charging:
@@ -278,7 +313,7 @@ func passage_input(key:Key):
 				else: charging = true
 			elif x >= LOCK_X and not phone.read.is_empty():
 				begin_first()
-	elif key == KEY_R or (phase == CAUGHT and key == KEY_E):
+	elif key == KEY_R:
 		if phase in [WARD,CAUGHT]:
 			set_room(WARD,245)
 		else:
@@ -312,7 +347,7 @@ func draw_passage(feet:Vector2):
 		draw_rect(Rect2(0,0,1860,846),Color("050713c9"))
 		if phase == CAUGHT:
 			caption(385,"Баригдлаа",42,PALE)
-			caption(460,"E   Тасгийн үүднээс дахин оролдох",26,AMBER)
+			caption(460,"E   Сүүлд хадгалсан цэгээс эхлэх" if save_exists else "E   Эхнээс нь эхлэх",26,AMBER)
 		else:
 			caption(385,"№2 буцах замаа нээж эхэллээ.",40,PALE)
 			caption(460,"Дараагийн хэсэгт №1 сэрнэ     ·     R   Дахин эхлэх",26,AMBER)
@@ -334,6 +369,8 @@ func draw_passage(feet:Vector2):
 			prompt.show_at(at,"Утас үзэх" if charged() else "Цэнэглэх")
 		elif x >= LOCK_X and not phone.read.is_empty():
 			prompt.show_at(at,"Түгжээ тайлах")
+		if not charging:
+			draw_terminal(at)
 		var task := "Ширээн дээрх цэнэглэгчид утсаа цэнэглэ"
 		if charged():
 			task = "Утсандаа хадгалсан тэмдэглэлээ унш" if phone.read.is_empty() else "Баруун хаалганы түгжээг тайл"
@@ -387,6 +424,8 @@ func _unhandled_key_input(event: InputEvent):
 			note.hide()
 			queue_redraw()
 		return
+	if event.physical_keycode == KEY_L and intro and not intro.rising and load_game():
+		return
 	if phase != EXIT:
 		passage_input(event.physical_keycode)
 		return
@@ -422,6 +461,7 @@ func _unhandled_key_input(event: InputEvent):
 			else:
 				interact()
 		KEY_SPACE: interact()
+		KEY_S: save_game()
 		KEY_I:
 			badge.cycle()
 			queue_redraw()
@@ -448,6 +488,7 @@ func advance(direction: int, delta: float):
 	elapsed += delta
 	glass.advance(delta)
 	pulse = maxf(0,pulse-delta*1.4)
+	saved_flash = maxf(0,saved_flash-delta)
 	hint = maxf(0,hint-delta)
 	var old := x
 	if door.state == door.APPROACH:
@@ -542,6 +583,7 @@ func draw_first():
 
 func _draw():
 	throw_prompt.hide()
+	save_prompt.hide()
 	var feet := Vector2(round(x), FLOOR_Y if phase in [EXIT,STAIRS] else encounter.GROUND)
 	var sheet: Texture2D = TRAVELLER if character == 2 else WALK
 	var crop: Rect2 = STEPS[frame] if character == 2 else FIRST_STEPS[frame]
@@ -622,6 +664,8 @@ func _draw():
 			prompt.hide()
 		if intro.light_time < Wakeup.REVEAL:
 			draw_rect(Rect2(0,0,1860,846),Color(Color.BLACK,intro.darkness()))
+		if save_exists and not intro.rising:
+			caption(805,"L   Хадгалсан цэгээс үргэлжлүүлэх",22,PALE)
 		return
 	if badge.visible or recording or note.visible or door.busy() or glass.throwing():
 		prompt.hide()
@@ -629,6 +673,7 @@ func _draw():
 		return
 	if not door.busy() and not glass.throwing():
 		draw_interaction(feet + Vector2(0,-209))
+		draw_terminal(feet + Vector2(0,-209))
 		if glass.state == Glass.HELD and prompt.visible and prompt.key != "G":
 			var offset := -171 if x > 200 and prompt.left > 0 else 171
 			if prompt.left < 0:
@@ -636,6 +681,13 @@ func _draw():
 			throw_prompt.show_at(feet + Vector2(offset,-209),"Шидэх","G")
 	if pulse > 0:
 		draw_rect(Rect2(0,0,1860,846),Color(0.66,0.8,1,pulse*0.12))
+
+func draw_terminal(chest: Vector2):
+	# A second prompt above the first, so a badge at the hall monitor stays reachable.
+	if saved_flash > 0:
+		save_prompt.show_at(chest + Vector2(0,-52),"Хадгалагдлаа","")
+	elif near_terminal():
+		save_prompt.show_at(chest + Vector2(0,-52),"Хадгалах","S")
 
 func draw_interaction(chest: Vector2):
 	# Match the E priority in _unhandled_key_input. Space remains a shortcut

@@ -331,6 +331,18 @@ func run():
 	game.recording._process(6.81)
 	assert(not game.recording and game.x == 250 and game.phase == game.EXIT)
 	assert(door.state == door.OPEN and badge.collected == [2])
+	# Save at the hall's old monitor. Away from it, S does nothing.
+	game.save_path = "user://test_save.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
+	game.save_exists = false
+	game.x = 600
+	press(KEY_S)
+	assert(not game.save_exists)
+	game.x = game.TERMINALS[game.EXIT]
+	press(KEY_S)
+	assert(game.save_exists and game.saved_flash > 0)
+	var saved: Dictionary = game.SaveGame.read(game.save_path)
+	assert(int(saved.character) == 2 and int(saved.room) == game.EXIT and saved.door_open)
 	game.x = 1700
 	press(KEY_SPACE)
 	assert(game.phase == game.STAIRS)
@@ -344,6 +356,13 @@ func run():
 	assert(game.encounter.mode == game.encounter.PATROL)
 	for i in 300: game.advance(1,1./60.)
 	assert(game.phase == game.CAUGHT)
+	# Caught: back to the last save, not the ward door.
+	press(KEY_E)
+	assert(game.phase == game.EXIT and game.x == game.TERMINALS[game.EXIT] and not game.intro)
+	assert(door.state == door.OPEN and badge.collected == [2])
+	game.x = 1700
+	press(KEY_E)
+	game.x = 1600
 	press(KEY_E)
 	assert(game.phase == game.WARD and badge.collected == [2])
 	press(KEY_E)
@@ -397,6 +416,10 @@ func run():
 	press(KEY_ESCAPE)
 	press(KEY_ESCAPE)
 	assert(phone.read == [0] and not phone.visible)
+	game.x = game.TERMINALS[game.WORKSHOP]
+	press(KEY_S)
+	saved = game.SaveGame.read(game.save_path)
+	assert(int(saved.room) == game.WORKSHOP and saved.phone_read == [0.] and saved.charge_time == game.CHARGE_TIME)
 	game.x = 1700
 	press(KEY_E)
 	# №1 wakes in the hall. №2's open door stays open, the badges №2 took are gone.
@@ -439,7 +462,16 @@ func run():
 	assert(game.x == game.START_X and game.phase == game.EXIT and game.intro)
 	assert(not phone.visible and phone.read.is_empty() and not game.charged())
 	assert(game.character == 2 and game.taken_by_second.is_empty() and game.intro.get_script() != game.WakeupFirst)
+	# Continue from the save while the hall wakes up.
+	press(KEY_L)
+	assert(not game.intro and game.phase == game.WORKSHOP and game.character == 2)
+	assert(phone.read == [0] and game.charged() and badge.collected.has(2) and door.state == door.OPEN)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
+	game.save_exists = false
+	game.reset()
+	press(KEY_L)
+	assert(game.intro and game.phase == game.EXIT)
 	game.queue_free()
 	await create_timer(0.1).timeout
-	print("PASS: reveal, wake, phone, paper note, hidden archive, monitor, playback, return, swipe, movement, badges, mouse, reader, rejection, unlock, swing, stairs, patrol, capture, retry, hiding, distraction, ward exit, workshop, charging, phone notes, character switch, first wake, first badges, flask, restart")
+	print("PASS: reveal, wake, phone, paper note, hidden archive, monitor, playback, return, swipe, movement, badges, mouse, reader, rejection, unlock, swing, stairs, patrol, capture, retry, hiding, distraction, ward exit, workshop, charging, phone notes, character switch, first wake, first badges, save, caught load, continue, flask, restart")
 	quit()
