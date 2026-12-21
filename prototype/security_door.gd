@@ -21,7 +21,7 @@ func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 	panel.shader = preload("res://security_door.gdshader")
 	panel.set_shader_parameter("hall", preload("res://door.png"))
-	panel.set_shader_parameter("stairs", preload("res://stairwell.png"))
+	panel.set_shader_parameter("stairs", preload("res://ward/stairs.png"))
 	material = panel
 
 func reset():

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="mn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>№2 · Төхөөрөмжийн загвар</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#04070c;color:#d4e2ea;display:grid;place-items:center;height:100dvh;font-family:"DejaVu Sans",sans-serif}
+main{position:relative;overflow:hidden;width:min(100vw,222vh);height:100dvh;--u:min(.086vh,.145vw);background:linear-gradient(#030811ad,#02050bcc),url(../workshop/room-v1.png) center/cover}
+.device{position:absolute;top:2%;left:calc(50% - 440 * var(--u));width:calc(1086 * var(--u));height:calc(1448 * var(--u));background:url(hand-v1.png) center/contain no-repeat;font-size:calc(31 * var(--u))}
+article{position:absolute;inset:5.3% 36.8% 31% 18.3%;padding:7% 3%;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;justify-content:space-between;color:#94acbc;font-size:.76em;letter-spacing:.05em}
+header span{color:#ebc68b}
+h1{font-size:1.24em;font-weight:500;margin:1.12em 0 .7em}
+button{width:100%;display:block;cursor:pointer;text-align:left;color:inherit;background:transparent;font:inherit;border:0;border-top:1px solid #425566;padding:.68em .2em}
+button small{display:block;color:#91aaba;margin-bottom:.35em;font-size:.7em}
+button:hover,button:focus-visible{background:#a8cce513;outline:none}
+button:focus-visible small{color:#e9c187}
+button:disabled{color:#8594a2;cursor:default;background:none}
+p{margin:0 0 1em;line-height:1.38;font-size:.94em}
+footer{margin-top:auto;border-top:1px solid #425566;padding-top:1em}
+footer button{padding:0;border:0;color:#e9c187;width:auto}
+</style>
+<main><div class="device"><article>
+<header>ICARUS <span>ϟ  8%</span></header>
+<section id="content"></section>
+<footer id="foot"></footer>
+</article></div></main>
+<script>
+const entries=[
+ ['Сүүлчийн галт тэрэг','Буудал дээр ээжийг хоёр цаг хүлээлээ. Сүүлчийн галт тэрэг хоосон ирсэн.','Цэргүүд өчигдрөөс хойш нэг л юм асууж байна. Цагийн машин хаана байгаа вэ гэж.'],
+ ['Хилийн цаана','Өнөөдөр дахиад гурван улс дайнд орлоо. Бүгд л машиныг өөрсдийнхөө талд ажиллуулахыг хүсэж байна.','Бид хугацааг буцааж чадвал бүхнийг засна гэж бодсон. Тэд ч бас тэгж бодож.'],
+ ['Чулуу','Машиныг эвдсэн ч чулуу үлдвэл тэд дахиад нэгийг бүтээнэ.','Би танхим руу буцах ёстой.']
+];
+const content=document.querySelector('#content'),foot=document.querySelector('#foot');
+let active=-1;
+function show(i=-1){
+ active=i;
+ if(i<0){
+  content.innerHTML='<h1>Тэмдэглэл</h1>'+entries.map(([title],j)=>'<button data-id="'+j+'"><small>0'+(j+1)+'</small>'+title+'</button>').join('')+'<button disabled><small>04</small>Файл гэмтсэн</button>';
+  foot.textContent='↑ ↓  Сонгох　 ↵  Унших';
+  content.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>show(+b.dataset.id));
+  content.querySelector('button').focus({preventScroll:true});
+ }else{
+  const [title,...lines]=entries[i];
+  content.innerHTML='<h1>'+title+'</h1>'+lines.map(t=>'<p>'+t+'</p>').join('');
+  foot.innerHTML='<button>← Буцах</button><span>0'+(i+1)+' / 04</span>';
+  foot.querySelector('button').onclick=()=>show();
+ }
+}
+document.onkeydown=e=>{
+ if(e.key==='Escape')show();
+ if(active<0 && ['ArrowDown','ArrowUp'].includes(e.key)){
+  e.preventDefault();
+  const list=[...content.querySelectorAll('[data-id]')];
+  list[(list.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:2))%3].focus({preventScroll:true});
+ }
+};
+show(['#1','#2','#3'].indexOf(location.hash));
+</script></html>

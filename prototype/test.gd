@@ -45,6 +45,18 @@ func run():
 			assert(not member[0].intersects(region))
 		regions.append(member[0])
 	assert(regions.size() == 5)
+	# The flask sits on the left desk at game scale and matches the newest Krita file.
+	var flask: Rect2 = game.flask_rect()
+	assert(is_equal_approx(flask.size.y, game.FLASK_HEIGHT))
+	assert(flask.position.x > 300 and flask.end.x < 480 and flask.end.y > game.FLASK_BASE.y)
+	var art := ProjectSettings.globalize_path("res://").path_join("../scientist-art/concepts/glass-flask")
+	var kras := Array(DirAccess.get_files_at(art)).filter(
+		func(f): return f.begins_with("flask-v") and f.ends_with(".kra"))
+	kras.sort_custom(func(a, b): return a.naturalnocasecmp_to(b) < 0)
+	var zip := ZIPReader.new()
+	assert(zip.open(art.path_join(kras.back())) == OK)
+	assert(zip.read_file("mergedimage.png") == FileAccess.get_file_as_bytes("res://flask.png"))
+	zip.close()
 	assert(game.light_strength(game.MACHINE_LIGHT.x, game.MACHINE_LIGHT, game.LIGHT_RADIUS) == 1.0)
 	assert(game.light_strength(game.MACHINE_LIGHT.x - 200, game.MACHINE_LIGHT, game.LIGHT_RADIUS) == game.light_strength(game.MACHINE_LIGHT.x + 200, game.MACHINE_LIGHT, game.LIGHT_RADIUS))
 	assert(game.light_strength(game.MACHINE_LIGHT.x, game.CEILING, 630) == 0.0)
@@ -53,7 +65,7 @@ func run():
 	press(KEY_E)
 	press(KEY_SPACE)
 	game.advance(-1,3)
-	assert(game.x == game.START_X and game.phase == 0 and game.intro.ready_to_rise())
+	assert(game.x == game.START_X and game.phase == game.EXIT and game.intro.ready_to_rise())
 	assert(game.intro.darkness() == 0)
 	press(KEY_E)
 	game.advance(1,.7)
@@ -87,7 +99,28 @@ func run():
 	var badge = game.badge
 	var door = game.door
 	var prompt = game.prompt
-	for sample in [[1150,"Үзэх"],[1300,"Шалгах"],[1460,"Унших"],[1512,"Унших"],[1590,"Үзэх"],[1735,"Ашиглах"],[1010,""]]:
+	var impacts := []
+	game.glass.shattered.connect(func(at): impacts.append(at))
+	for direction in [-1,1]:
+		game.x = game.FLASK_BASE.x
+		game.facing = direction
+		assert(game.near_flask())
+		press(KEY_E)
+		assert(not badge.visible and game.glass.state == game.Glass.HELD)
+		press(KEY_G)
+		game.advance(0,.25)
+		assert(game.glass.state == game.Glass.FLIGHT)
+		assert(game.glass.position_at(game.glass.time).y < game.glass.origin.y)
+		game.advance(0,1)
+		press(KEY_G)
+		game.advance(0,1)
+		assert(game.glass.state == game.Glass.BROKEN)
+		assert((impacts.back().x-game.x)*direction > 0)
+		assert(impacts.back().y == game.FLOOR_Y if direction == 1 else impacts.back().x == game.Glass.RADIUS)
+		game.reset()
+		wake(game)
+	assert(impacts.size() == 2)
+	for sample in [[1150,"Үзэх"],[1300,""],[1460,"Унших"],[1512,"Унших"],[1590,"Үзэх"],[1735,"Ашиглах"],[1010,""]]:
 		game.x = sample[0]
 		var chest := Vector2(game.x,game.FLOOR_Y-209)
 		game.draw_interaction(chest)
@@ -108,7 +141,7 @@ func run():
 			press(key)
 		game.advance(-1,2)
 		assert(game.note.visible and game.x == game.NOTE_POSITION.x)
-		assert(not badge.visible and not game.recording and game.phase == game.SCAN)
+		assert(not badge.visible and not game.recording and game.phase == game.EXIT)
 		assert(door.state == door.LOCKED and door.feedback == 0)
 		press(KEY_ESCAPE)
 		assert(not game.note.visible)
@@ -135,7 +168,7 @@ func run():
 	assert(is_equal_approx(camera.clock,71.0/24.0))
 	press(KEY_E)
 	game.advance(1,1)
-	assert(not badge.visible and game.x == 274 and game.phase == game.SCAN)
+	assert(not badge.visible and game.x == 274 and game.phase == game.EXIT)
 	press(KEY_R)
 	assert(camera.playing and camera.clock == 0 and game.x == 274)
 	press(KEY_ESCAPE)
@@ -152,7 +185,7 @@ func run():
 	game.advance(0,3)
 	assert(door.message.is_empty())
 	game.x = 1150
-	assert(game.nearby())
+	assert(not game.nearby())
 	press(KEY_E)
 	assert(badge.visible and badge.current == 2)
 	game.advance(1,1)
@@ -168,11 +201,14 @@ func run():
 	press(KEY_SPACE)
 	await create_timer(0.55).timeout
 	assert(cos(badge.angles.x) < -0.99 and is_zero_approx(badge.angles.y))
-	assert(game.phase == 0)
+	assert(game.phase == game.EXIT)
 	press(KEY_ESCAPE)
 	assert(not badge.visible and game.nearby_badge() == 2)
 	for index in [0,3,1,2,4]:
 		game.x = [183,706,1150,449,1590][index]
+		if index == 3:
+			press(KEY_E)
+			assert(game.glass.state == game.Glass.HELD)
 		press(KEY_E)
 		assert(badge.visible and badge.current == index and badge.angles == Vector2.ZERO)
 		assert(badge.material_3d.get_shader_parameter("sheet") == badge.CARDS[index])
@@ -250,28 +286,28 @@ func run():
 	game.advance(0,0.8)
 	assert(door.progress > 0 and door.progress < 1)
 	game.advance(0,1)
-	assert(door.state == door.OPEN and door.progress == 1 and game.phase == 0)
+	assert(door.state == door.OPEN and door.progress == 1 and game.phase == game.EXIT)
 	assert(badge.collected.size() == 5)
+	# No other objective: the open door is the way out.
+	game.x = game.EXIT_X - 1
+	press(KEY_SPACE)
+	assert(game.phase == game.EXIT and game.hint > 0)
+	game.x = game.EXIT_X
+	press(KEY_E)
+	assert(game.phase == game.STAIRS)
 	press(KEY_R)
 	assert(badge.collected.is_empty())
 	assert(door.state == door.LOCKED and not door.panel.get_shader_parameter("unlocked"))
 	wake(game)
-	game.x = game.STONE.x
-	press(KEY_E)
-	assert(game.phase == 1)
-	game.reset()
-	wake(game)
-	for dir in [1,-1,1]:
-		for step in 300:
-			if game.nearby():
-				break
-			game.advance(dir,1.0/60)
-		assert(game.nearby())
-		var prev = game.phase
+	# The old stone, meter and machine spots no longer advance anything.
+	for spot in [1278,355,1194]:
+		game.x = spot
 		press(KEY_SPACE)
-		await create_timer(0.12).timeout
-		assert(game.phase == prev+1)
-	assert(game.phase == game.EXIT)
+		assert(game.phase == game.EXIT and game.hint > 0)
+	game.x = 1700
+	press(KEY_SPACE)
+	assert(game.phase == game.EXIT and door.state == door.LOCKED and door.feedback > 0)
+	game.advance(0,3)
 	game.x = 1150
 	press(KEY_E)
 	press(KEY_F)
@@ -297,13 +333,38 @@ func run():
 	assert(door.state == door.OPEN and badge.collected == [2])
 	game.x = 1700
 	press(KEY_SPACE)
+	assert(game.phase == game.STAIRS)
+	press(KEY_E)
+	assert(game.phase == game.EXIT and badge.collected == [2] and door.state == door.OPEN)
+	press(KEY_E)
+	game.advance(1,5)
+	press(KEY_E)
+	assert(game.phase == game.WARD)
+	for i in 360: game.advance(0,1./60.)
+	assert(game.encounter.mode == game.encounter.PATROL)
+	for i in 300: game.advance(1,1./60.)
+	assert(game.phase == game.CAUGHT)
+	press(KEY_E)
+	assert(game.phase == game.WARD and badge.collected == [2])
+	press(KEY_E)
+	press(KEY_S)
+	press(KEY_G)
+	for i in 30: game.advance(1,1./60.)
+	assert(game.hiding and game.encounter.mode == game.encounter.ALERT)
+	assert(game.glass.impact.x == game.Glass.RADIUS)
+	for i in 216: game.advance(1,1./60.)
+	assert(game.phase == game.WARD and game.encounter.mode == game.encounter.SEARCH)
+	assert(game.encounter.center < game.x)
+	press(KEY_S)
+	for i in 370: game.advance(1,1./60.)
+	press(KEY_E)
 	assert(game.phase == game.END)
 	var end_x = game.x
 	game.advance(1,1)
 	assert(game.x == end_x)
 	game.reset()
-	assert(game.x == game.START_X and game.phase == 0 and game.intro)
+	assert(game.x == game.START_X and game.phase == game.EXIT and game.intro)
 	game.queue_free()
 	await create_timer(0.1).timeout
-	print("PASS: reveal, wake, phone, paper note, hidden archive, monitor, playback, return, swipe, movement, badges, mouse, reader, rejection, unlock, swing, tasks, exit, restart")
+	print("PASS: reveal, wake, phone, paper note, hidden archive, monitor, playback, return, swipe, movement, badges, mouse, reader, rejection, unlock, swing, stairs, patrol, capture, retry, hiding, distraction, ward exit, flask, restart")
 	quit()
