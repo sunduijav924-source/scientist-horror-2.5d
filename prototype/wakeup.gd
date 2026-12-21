@@ -21,6 +21,10 @@ const POSES := [
 var light_time := 0.0
 var rising := false
 var time := 0.0
+var phone_check := true  # №2 looks at the dead phone. №1's wake-up overrides this.
+
+func finish() -> float:
+	return FINISH
 
 func ready_to_rise() -> bool:
 	return light_time >= REVEAL and not rising

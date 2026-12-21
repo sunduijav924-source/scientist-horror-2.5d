@@ -358,13 +358,88 @@ func run():
 	press(KEY_S)
 	for i in 370: game.advance(1,1./60.)
 	press(KEY_E)
-	assert(game.phase == game.END)
-	var end_x = game.x
+	# Workshop: charge the phone, read a note, then the barred door ends №2's part.
+	var phone = game.phone
+	assert(game.phase == game.WORKSHOP and game.x == 245 and not game.encounter.visible)
+	game.x = 1700
+	press(KEY_E)
+	assert(game.phase == game.WORKSHOP)
+	game.x = game.CHARGER_X
+	press(KEY_E)
+	assert(game.charging and not game.charged())
 	game.advance(1,1)
-	assert(game.x == end_x)
+	assert(game.x == game.CHARGER_X and not phone.visible)
+	game.advance(0,game.CHARGE_TIME)
+	assert(game.charged() and not game.charging and phone.visible and phone.reading == -1)
+	press(KEY_DOWN)
+	press(KEY_DOWN)
+	press(KEY_E)
+	assert(phone.reading == 2 and phone.read == [2])
+	game.advance(1,1)
+	assert(game.x == game.CHARGER_X)
+	press(KEY_ESCAPE)
+	assert(phone.visible and phone.reading == -1)
+	press(KEY_UP)
+	press(KEY_UP)
+	press(KEY_UP)
+	assert(phone.selected == 2)
+	press(KEY_ESCAPE)
+	assert(not phone.visible and game.phase == game.WORKSHOP)
+	press(KEY_E)
+	assert(phone.visible and phone.selected == 0)
+	press(KEY_ESCAPE)
+	press(KEY_R)
+	assert(game.phase == game.WORKSHOP and game.x == 245 and phone.read.is_empty() and not game.charged())
+	game.x = game.CHARGER_X
+	press(KEY_SPACE)
+	game.advance(0,game.CHARGE_TIME)
+	press(KEY_E)
+	press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	assert(phone.read == [0] and not phone.visible)
+	game.x = 1700
+	press(KEY_E)
+	# №1 wakes in the hall. №2's open door stays open, the badges №2 took are gone.
+	assert(game.character == 1 and game.phase == game.EXIT and game.intro.get_script() == game.WakeupFirst)
+	assert(door.state == door.OPEN and game.taken_by_second.has(2) and badge.collected.is_empty())
+	assert(not game.intro.phone_check and game.x == game.WakeupFirst.LIE.x)
+	press(KEY_E)
+	assert(not game.intro.rising)
+	game.advance(0,3)
+	assert(game.intro.ready_to_rise())
+	press(KEY_E)
+	var poses := {}
+	while game.intro:
+		poses[game.intro.pose()[1]] = true
+		game.advance(1,1./30.)
+	assert(poses.size() == 9 and game.x == game.WakeupFirst.LIE.x and game.facing == -1)
+	assert(is_equal_approx(game.depth,game.WakeupFirst.LIE.y-game.FLOOR_Y))
+	game.advance(1,1)
+	assert(game.x > game.WakeupFirst.LIE.x and game.depth == 0 and game.facing == 1)
+	assert(game.FIRST_STEPS.has(game.FIRST_STEPS[game.frame]) and game.frame in [1,2,3])
+	await process_frame
+	game.x = 1150
+	assert(game.nearby_badge() == -1)
+	assert(not game.near_flask())
+	game.x = 706
+	assert(game.nearby_badge() == 1)
+	press(KEY_E)
+	press(KEY_F)
+	assert(badge.collected == [1])
+	game.x = 1700
+	press(KEY_E)
+	assert(game.phase == game.STAIRS)
+	game.x = 1650
+	press(KEY_E)
+	assert(game.phase == game.STAIRS)
+	press(KEY_R)
+	assert(game.character == 1 and game.phase == game.EXIT and game.intro and badge.collected.is_empty())
+	assert(game.taken_by_second == [2] and door.state == door.OPEN)
 	game.reset()
 	assert(game.x == game.START_X and game.phase == game.EXIT and game.intro)
+	assert(not phone.visible and phone.read.is_empty() and not game.charged())
+	assert(game.character == 2 and game.taken_by_second.is_empty() and game.intro.get_script() != game.WakeupFirst)
 	game.queue_free()
 	await create_timer(0.1).timeout
-	print("PASS: reveal, wake, phone, paper note, hidden archive, monitor, playback, return, swipe, movement, badges, mouse, reader, rejection, unlock, swing, stairs, patrol, capture, retry, hiding, distraction, ward exit, flask, restart")
+	print("PASS: reveal, wake, phone, paper note, hidden archive, monitor, playback, return, swipe, movement, badges, mouse, reader, rejection, unlock, swing, stairs, patrol, capture, retry, hiding, distraction, ward exit, workshop, charging, phone notes, character switch, first wake, first badges, flask, restart")
 	quit()
