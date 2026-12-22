@@ -2,8 +2,10 @@ extends Node2D
 ## Values 0..4 match BadgeView.CARDS. Other items live in their original systems.
 const PHOTO = [preload("res://inventory/first.png"),preload("res://inventory/second.png")]
 const NAMES := ["Г. Барсболд","О. Жаргалцэцэг","С. Мөнгөнцоож","Ү. Мишээл","У. Сундуйжав",
-	"Гар төхөөрөмж","Шилэн колбо","Засварын тэмдэглэл","Гар буу","Чулуу","Туршилтын бүртгэл","Зөвшөөрлийн хуудас"]
-enum { PHONE=5, FLASK, NOTE, GUN, STONE, REPORT, FORM }
+	"Гар төхөөрөмж","Шилэн колбо","Засварын тэмдэглэл","Гар буу","Чулуу","Туршилтын бүртгэл","Зөвшөөрлийн хуудас",
+	"Шилэн колбо","Камер 03-ын хальс"]
+enum { PHONE=5, FLASK, NOTE, GUN, STONE, REPORT, FORM, STORED, TAPE }
+const PAPER_ID := 100  # and up: papers.gd, in the order of its TEXTS
 const ORIGIN := Vector2(1150,144)
 const PITCH := 90
 const COLS := 6
@@ -50,24 +52,55 @@ func choose_tab(idx:int):
 		if game.gun_state in [game.Gun.COLLECTED, game.Gun.EQUIPPED]: items.append(GUN)
 		if game.ending.taken: items.append(STONE)
 		if game.glass.state == game.Glass.HELD: items.append(FLASK)
+		for i in game.bag_flasks: items.append(STORED)
+		if game.upper.tape and game.gun_state == game.Gun.HIDDEN: items.append(TAPE)
 		if game.character == 2: items.append(PHONE)
 	if tab != 2:
 		items.append_array(game.badge.collected)
 	if tab != 1 and game.note_read: items.append(NOTE)
 	if tab != 1 and game.route.report_read: items.append(REPORT)
 	if tab != 1 and game.beats.form_read: items.append(FORM)
+	if tab == 2:
+		# Every paper he has read stays with him.
+		var ids: Array = game.papers.TEXTS.keys()
+		for i in ids.size():
+			if game.papers.seen.has(ids[i]): items.append(PAPER_ID+i)
 	if tab == 2 and game.character == 2 and game.charged(): items.append(PHONE)
 	queue_redraw()
+
+func paper(id:int) -> String:
+	return game.papers.TEXTS.keys()[id-PAPER_ID]
+
+func title(id:int) -> String:
+	return game.papers.NAMES[paper(id)] if id >= PAPER_ID else NAMES[id]
+
+func keep_place(what:int):
+	## Stay on the thing that has just changed places.
+	choose_tab(tab)
+	selected = maxi(0,items.find(what))
 
 func inspect():
 	if items.is_empty(): return
 	var id := items[selected]
+	if id >= PAPER_ID:
+		hide()
+		game.papers.read(paper(id))
+		game.queue_redraw()
+		return
 	match id:
 		PHONE:
 			if game.charged(): game.phone.open()
 		NOTE: game.note.show()
 		GUN: game.toggle_gun()
-		FLASK: return
+		FLASK:
+			if game.bag_flasks < game.BAG:
+				game.store_flask()
+				keep_place(STORED)
+		STORED:
+			if game.flask_ready():
+				game.take_flask()
+				keep_place(FLASK)
+		TAPE: return
 		FORM:
 			hide()
 			game.beats.joined = 6.
@@ -169,12 +202,17 @@ func item_icon(id:int,center:Vector2):
 		draw_rect(Rect2(-7,-1,4 if game.charged() else 2,5),PAPER if game.charged() else RED)
 	elif id==GUN:
 		game.Pistol.draw(self,center,false)
-	elif id in [REPORT,FORM]:
+	elif id in [REPORT,FORM] or id >= PAPER_ID:
 		draw_rect(Rect2(-23,-31,46,62),Color("bdb8ab"))
 		for y in range(-20,26,7): draw_line(Vector2(-16,y),Vector2(15-(y+20)%11,y),Color("4b4740"),1.6)
 	elif id==STONE:
 		draw_texture_rect_region(game.ending.HAND,Rect2(-35,-26,70,52),Rect2(175,160,193,143),Color(1.7,1.7,1.7))
-	elif id==FLASK:
+	elif id==TAPE:
+		draw_rect(Rect2(-32,-20,64,40),Color("2b2a2b"))
+		draw_rect(Rect2(-32,-20,64,40),PAPER,false,1.5)
+		draw_rect(Rect2(-22,-13,44,9),PAPER)
+		for hub in [-13,13]: draw_circle(Vector2(hub,7),6,MUTED)
+	elif id in [FLASK,STORED]:
 		draw_texture_rect(game.FLASK,Rect2(-33,-41,66,86),false,Color(1.65,1.65,1.65))
 	else:
 		draw_texture_rect(game.note.SHEET,Rect2(-25,-34,50,68),false)
@@ -192,7 +230,9 @@ func _draw():
 	label(Vector2(352,265),"%02d / 05"%game.badge.collected.size(),24)
 	label(Vector2(352,318),"БАЙРШИЛ",18,MUTED,true)
 	var rooms={game.EXIT:"Танхим",game.STAIRS:"Шатны хонгил",game.WARD:"Ажиглалтын тасаг",
-		game.CONTROL:"Хяналтын өрөө",game.WORKSHOP:"Багажийн өрөө",game.ESCAPE:"Ослын гарц",game.POWER:"Цахилгааны өрөө"}
+		game.CONTROL:"Хяналтын өрөө",game.WORKSHOP:"Багажийн өрөө",game.ESCAPE:"Ослын гарц",game.POWER:"Цахилгааны өрөө",
+		game.HOLDING:"Байрлуулах өрөө",game.MORGUE:"Морг",game.VENT:"Агаарын хонгил",game.LIFT:"Ачааны лифт",
+		game.REST:"Амралтын өрөө",game.CANTEEN:"Хоолны газар",game.OFFICE:"Ажлын өрөө"}
 	label(Vector2(352,354),rooms.get(game.phase,""),22)
 	strip(Rect2(993,30,823,60),Color("0e0f10d9"))
 	cap(Vector2(1017,67),"Q")
@@ -227,6 +267,8 @@ func _draw():
 			draw_rect(box.grow(-2),PAPER,false,2)
 			draw_rect(Rect2(box.position+Vector2(3,3),Vector2(6,6)),RED)
 		item_icon(items[i],box.get_center())
+		if items[i]==FLASK or (items[i]==GUN and game.gun_state==game.Gun.EQUIPPED):
+			label(box.position+Vector2(8,82),"гарт",15,PAPER)
 	strip(Rect2(1129,458,581,78),Color("08090ad9"))
 	if items.is_empty():
 		label(Vector2(1150,504),"Хоосон",22,MUTED)
@@ -235,8 +277,10 @@ func _draw():
 		var detail:="Enter   Үзэх"
 		if id==PHONE: detail="Enter   Унших" if game.charged() else "Цэнэггүй"
 		if id==GUN: detail="Enter   Халааслах" if game.gun_state == game.Gun.EQUIPPED else "Enter   Гартаа барих"
-		if id==FLASK: detail="G   Шидэх · Цонх хаасны дараа"
-		label(Vector2(1150,490),NAMES[id],23)
+		if id==FLASK: detail="Enter   Цүнхэнд хийх" if game.bag_flasks<game.BAG else "Цүнх дүүрэн · G Шидэх"
+		if id==STORED: detail="Enter   Гартаа авах" if game.flask_ready() else "Гарт колбо байна"
+		if id==TAPE: detail="Хяналтын өрөөний дэлгэцэд үзнэ"
+		label(Vector2(1150,490),title(id),23)
 		label(Vector2(1150,519),detail,18,MUTED)
 		label(Vector2(1610,492),"%02d / %02d"%[selected+1,items.size()],18,MUTED)
 	cap(Vector2(1659,786),"Esc")

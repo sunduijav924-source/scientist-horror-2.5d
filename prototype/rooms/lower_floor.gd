@@ -34,6 +34,7 @@ var pushing := -1.
 var duck := 0.
 var gate := -1.
 var stay := 0.
+var lure_at := -1.  # where a flask broke
 var notice := ""
 var notice_time := 0.
 
@@ -56,6 +57,7 @@ func leave():
 	duck = 0.
 	gate = -1.
 	stay = 0.
+	lure_at = -1.
 	notice_time = 0.
 
 func has(game, phase: int) -> bool:
@@ -69,6 +71,15 @@ func enter(game, phase: int):
 func tell(text: String, seconds := 4.):
 	notice = text
 	notice_time = seconds
+
+func lure(game, at: float):
+	## A thrown flask sends either of them to the place it broke, and holds him there a while.
+	if not present or game.phase not in [game.HOLDING,game.MORGUE]: return
+	if hunting and absf(game.x-game.encounter.center) < GRAB: return
+	hunting = false
+	lost = 0.
+	rest = 0.
+	lure_at = clampf(at,125.,game.layout.width-125.)
 
 func arrive(game):
 	if present or arriving >= 0.: return
@@ -242,6 +253,7 @@ func sense(game, delta: float):
 	var heard: bool = (game.walking and absf(gap) < reach)
 	if seen or heard:
 		hunting = true
+		lure_at = -1.
 		lost = 0.
 		pushing = -1.
 
@@ -255,6 +267,12 @@ func move(game, delta: float):
 		if gate >= 1.4: goal = minf(goal-130.,game.to(850.))
 		if hidden(game): goal = m.center
 		m.glide(goal,HUNT if game.phase in [game.VENT,game.LIFT] else 420.,delta)
+		return
+	if lure_at >= 0. and rest <= 0.:
+		m.glide(lure_at,330.,delta)
+		if absf(m.center-lure_at) < 1.:
+			lure_at = -1.
+			rest = 3.5
 		return
 	if rest > 0.:
 		rest -= delta
@@ -283,6 +301,8 @@ func prompts(game, at: Vector2):
 	if notice_time > 0.: game.caption(65,notice,26,game.PALE)
 	if hiding_at > 0.:
 		game.prompt.show_at(at,"Гарч ирэх","S")
+		if game.glass.state == game.Glass.HELD: game.throw_prompt.show_at(at-Vector2(0,52),"Зүүн тийш шидэх","G")
+		elif game.bag_flasks > 0 and game.flask_ready(): game.throw_prompt.show_at(at-Vector2(0,52),"Колбо гаргах","G")
 		return
 	if pushing >= 0. or gate >= 0.: return
 	var second := false
@@ -306,6 +326,10 @@ func prompts(game, at: Vector2):
 	if spot_near(game) > 0.:
 		second = second or game.prompt.visible
 		(game.throw_prompt if second else game.prompt).show_at(at-Vector2(0,52 if second else 0),"Нуугдах","S")
+	if game.phase in [game.HOLDING,game.MORGUE] and not game.throw_prompt.visible:
+		var above := at-Vector2(0,52 if game.prompt.visible else 0)
+		if game.glass.state == game.Glass.HELD: game.throw_prompt.show_at(above,"Шидэх","G")
+		elif present and game.bag_flasks > 0 and game.flask_ready(): game.throw_prompt.show_at(above,"Колбо гаргах","G")
 
 func pose(game) -> Array:
 	## Sheet, crop, scale, lift from the floor, tint, or empty for the ordinary figure.

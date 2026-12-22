@@ -77,6 +77,8 @@ var character := 2
 var taken_by_second: Array[int] = []
 var hall_flask_taken := false
 var ward_flasks := 3  # one bad throw must not end the attempt
+const BAG := 2  # flasks that fit in the bag, besides the one in his hand
+var bag_flasks := 0
 var unfinished := 0.  # reminder after leaving Camera 03 early
 var depth := 0.0  # №1 rises 35 px behind the walking line and steps forward
 var phone := preload("res://workshop/phone_view.gd").new()
@@ -160,7 +162,8 @@ func _ready():
 	glass.shattered.connect(func(at:Vector2):
 		if phase == WARD:
 			encounter.hear(at)
-			route.broke(at.x))
+			route.broke(at.x)
+		elif lower.has(self,phase): lower.lure(self,at.x))
 	add_child(audio)
 	add_child(prompt)
 	add_child(throw_prompt)
@@ -220,6 +223,7 @@ func reset():
 	character = 2
 	taken_by_second.clear()
 	hall_flask_taken = false
+	bag_flasks = 0
 	depth = 0.
 	walking = false
 	glass.state = Glass.DESK
@@ -267,6 +271,7 @@ func begin_first(from_second := true):
 	note_read = false
 	badge.close()
 	badge.collected.clear()
+	bag_flasks = 0
 	# №1 does not carry a flask yet. Hide any glass left from №2's throw.
 	glass.state = Glass.BROKEN
 	glass.time = 99.
@@ -331,6 +336,37 @@ func nearby() -> bool:
 
 func near_flask() -> bool:
 	return character == 2 and not hall_flask_taken and glass.state == Glass.DESK and absf(x-FLASK_BASE.x) <= 90
+
+func flask_ready() -> bool:
+	## Nothing in the air and nothing in the hand.
+	return glass.state == Glass.DESK or (glass.state == Glass.BROKEN and glass.time > .6)
+
+func store_flask():
+	if glass.state == Glass.HELD and bag_flasks < BAG:
+		glass.state = Glass.DESK
+		bag_flasks += 1
+	queue_redraw()
+
+func take_flask():
+	if bag_flasks > 0 and flask_ready():
+		bag_flasks -= 1
+		glass.state = Glass.HELD
+		glass.time = 0.
+		walking = false
+		frame = 0
+	queue_redraw()
+
+func flask_key() -> bool:
+	## G: out of the bag into the hand, then out of the hand.
+	if character != 2 or phase not in [EXIT,WARD,HOLDING,MORGUE] or lower.pushing >= 0.: return false
+	if glass.state == Glass.HELD:
+		frame = 0
+		if lower.has(self,phase) and hiding: facing = -1  # the way out is on the right
+		glass.launch(Vector2(x,encounter.GROUND if phase == WARD else FLOOR_Y if phase == EXIT else room_floor),facing,layout.width)
+	elif bag_flasks > 0 and flask_ready(): take_flask()
+	else: return false
+	queue_redraw()
+	return true
 
 func scan_badge(index: int):
 	if door.in_range(x) and badge.collected.has(index):
@@ -473,6 +509,8 @@ func passage_input(key:Key):
 		pause.open()
 	elif phase == CAUGHT and key == KEY_E:
 		resume_or_restart()
+	elif key == KEY_G and flask_key():
+		pass
 	elif phase != CAUGHT and key != KEY_R and (lower.input(self,key) or upper.input(self,key) or route.input(self,key)):
 		pass
 	elif phase == WORKSHOP:
@@ -522,15 +560,20 @@ func passage_input(key:Key):
 			facing = -1 if hiding else 1
 			walking = false
 			frame = 0
-		elif key == KEY_G:
-			glass.launch(Vector2(x,encounter.GROUND),facing,layout.width)
 		elif key in [KEY_E,KEY_SPACE]:
 			if x >= to(1610):
 				set_room(WORKSHOP,245)
 			elif x <= to(360) and not hiding and ward_flasks > 0 and glass.state == Glass.DESK:
 				ward_flasks -= 1
 				glass.state = Glass.HELD
+			elif more_flasks():
+				ward_flasks -= 1
+				bag_flasks += 1
 	queue_redraw()
+
+func more_flasks() -> bool:
+	## One is in his hand already, the next goes into the bag.
+	return x <= to(360) and not hiding and ward_flasks > 0 and glass.state == Glass.HELD and bag_flasks < BAG
 
 func draw_passage(feet:Vector2):
 	prompt.hide()
@@ -603,16 +646,22 @@ func draw_passage(feet:Vector2):
 			if glass.state == Glass.DESK and not hiding and ward_flasks > 0:
 				show_item_hint(layout.spot(Vector2(285,451))+flask_rect().size*.5*layout.scale,"Колбо авах")
 				if prompt.visible: throw_prompt.show_at(at,"Нуугдах","S")
+			elif more_flasks():
+				show_item_hint(layout.spot(Vector2(285,451))+flask_rect().size*.5*layout.scale,"Цүнхэнд хийх")
+				if prompt.visible: throw_prompt.show_at(at,"Нуугдах","S")
 			elif hiding and glass.state == Glass.HELD:
 				prompt.show_at(at,"Зүүн тийш шидэх","G")
 			else:
 				prompt.show_at(at,"Гарч ирэх" if hiding else "Нуугдах","S")
+				if hiding and bag_flasks > 0 and flask_ready(): throw_prompt.show_at(at-Vector2(0,52),"Колбо гаргах","G")
 			if hiding and (glass.state == Glass.FLIGHT or encounter.mode in [encounter.ALERT,encounter.RUSH]):
 				prompt.hide()
 		elif glass.state == Glass.HELD:
 			prompt.show_at(at,"Шидэх","G")
+		elif bag_flasks > 0 and flask_ready():
+			prompt.show_at(at,"Колбо гаргах","G")
 		if Input.is_physical_key_pressed(KEY_TAB) or (ward_flasks < 3 and glass.state != Glass.HELD and encounter.mode == encounter.PATROL):
-			caption(65,"Ширээний ард нуугдаад колбо шид. Араатан өнгөртөл хүлээ" if ward_flasks > 0 or glass.state == Glass.HELD
+			caption(65,"Ширээний ард нуугдаад колбо шид. Араатан өнгөртөл хүлээ" if ward_flasks > 0 or bag_flasks > 0 or glass.state == Glass.HELD
 				else "Колбо дууслаа.     " + retry_text("Esc, L"),24,PALE)
 
 const SEEN := 5.9  # seconds into Camera 03
@@ -760,10 +809,7 @@ func _unhandled_key_input(event: InputEvent):
 				queue_redraw()
 			elif can_draw():
 				toggle_gun()
-			elif glass.state == Glass.HELD:
-				frame = 0
-				glass.launch(Vector2(x,FLOOR_Y),facing,ROOM.get_width())
-				queue_redraw()
+			else: flask_key()
 		KEY_E:
 			if near_pistol():
 				gun_state = Gun.COLLECTED
@@ -996,7 +1042,8 @@ func draw_glass(at: Vector2, angle: float):
 	var size := flask_rect().size
 	draw_set_transform(at,angle)
 	draw_texture_rect_region(FLASK,Rect2(-size.x*.5,-size.y*.58,size.x,size.y*FLASK_FOOT),
-		Rect2(0,0,FLASK.get_width(),FLASK.get_height()*FLASK_FOOT),room_tint(at.x))
+		Rect2(0,0,FLASK.get_width(),FLASK.get_height()*FLASK_FOOT),
+		Color(1.9,1.95,2.1) if lower.has(self,phase) else room_tint(at.x))  # must be seen in the dark rooms
 	draw_set_transform(Vector2.ZERO)
 
 func draw_first():

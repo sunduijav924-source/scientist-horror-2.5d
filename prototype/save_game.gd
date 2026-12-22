@@ -38,6 +38,7 @@ static func snapshot(game) -> Dictionary:
 		"taken_by_second": Array(game.taken_by_second),
 		"hall_flask_taken": game.hall_flask_taken,
 		"glass": glass_state,
+		"bag_flasks": game.bag_flasks,
 		"note_read": game.note_read,
 		"phone_read": Array(game.phone.read),
 		"charge_time": game.charge_time,
@@ -103,6 +104,7 @@ static func apply(game, data: Dictionary):
 	game.draw_time = game.DRAW_TICKS.back()/24.
 	game.taken_by_second = ints(data.taken_by_second)
 	game.hall_flask_taken = bool(data.hall_flask_taken)
+	game.bag_flasks = int(data.get("bag_flasks",0)) if game.character == 2 else 0
 	game.badge.collected = ints(data.collected)
 	game.note_read = bool(data.get("note_read",false))
 	game.phone.read = ints(data.phone_read)

@@ -242,9 +242,10 @@ func run():
 	check_map()
 	check_recall()
 	check_ways_out()
+	check_bag()
 	game.queue_free()
 	await create_timer(.1).timeout
-	print("PASS: goals, letter, curtain, sticking door, crawler, tray, trolley, duct, lift, papers, safe, tape, save, map, memories, ways out")
+	print("PASS: goals, letter, curtain, sticking door, crawler, tray, trolley, duct, lift, papers, safe, tape, save, map, memories, ways out, bag")
 	quit()
 
 func check_map():
@@ -371,4 +372,67 @@ func check_ways_out():
 	assert(game.pause.visible and not game.recall.visible and not game.map.visible)
 	press(KEY_ESCAPE)
 	assert(not game.pause.visible)
+	game.reset()
+
+func check_bag():
+	## One flask in the hand, two in the bag. They can be carried down and used there.
+	game.reset()
+	game.intro = null
+	var bag = game.inventory
+	game.set_room(game.WARD,245)
+	for i in 5: press(KEY_E)
+	assert(game.glass.state == game.Glass.HELD and game.bag_flasks == 2 and game.ward_flasks == 0)
+	press(KEY_I)
+	assert(bag.items.count(bag.FLASK) == 1 and bag.items.count(bag.STORED) == 2)
+	bag.selected = bag.items.find(bag.FLASK)
+	press(KEY_ENTER)
+	assert(game.bag_flasks == 2 and game.glass.state == game.Glass.HELD)  # full
+	bag.selected = bag.items.find(bag.STORED)
+	press(KEY_ENTER)
+	assert(game.bag_flasks == 2)  # the hand is full
+	press(KEY_ESCAPE)
+	press(KEY_G)
+	wait(2.5)
+	press(KEY_I)
+	bag.selected = bag.items.find(bag.STORED)
+	press(KEY_ENTER)
+	assert(bag.visible and game.bag_flasks == 1 and game.glass.state == game.Glass.HELD and bag.items[bag.selected] == bag.FLASK)
+	press(KEY_ENTER)
+	assert(game.bag_flasks == 2 and game.glass.state == game.Glass.DESK)
+	press(KEY_ESCAPE)
+	# Saved and loaded with everything in it.
+	game.set_room(game.WORKSHOP,900.)
+	game.papers.read("letter")
+	press(KEY_ESCAPE)
+	var data = JSON.parse_string(JSON.stringify(game.SaveGame.snapshot(game)))
+	game.reset()
+	assert(game.bag_flasks == 0)
+	game.SaveGame.apply(game,data)
+	assert(game.bag_flasks == 2)
+	press(KEY_I)
+	press(KEY_Q)
+	assert(bag.tab == 2)
+	var ids: Array = game.papers.TEXTS.keys()
+	bag.selected = bag.items.find(bag.PAPER_ID+ids.find("letter"))
+	assert(bag.selected >= 0)
+	press(KEY_ENTER)
+	assert(game.papers.open == "letter" and not bag.visible)
+	press(KEY_ESCAPE)
+	assert(game.papers.NAMES.size() == ids.size())
+	# In №17's room a flask turns him round and keeps him there.
+	enter(game.HOLDING)
+	walk_to(1330.)
+	press(KEY_S)
+	for i in 1500:
+		if game.lower.present and game.encounter.center < game.x-260.: break
+		game.advance(0,1./60.)
+	press(KEY_G)
+	assert(game.glass.state == game.Glass.HELD and game.bag_flasks == 1)
+	press(KEY_G)
+	wait(1.6)
+	assert(game.lower.lure_at >= 0. or game.lower.rest > 0.)
+	assert(game.hiding and not game.lower.hunting and game.glass.impact.x < game.x)
+	# The younger man has no flasks.
+	game.begin_first()
+	assert(game.bag_flasks == 0)
 	game.reset()
