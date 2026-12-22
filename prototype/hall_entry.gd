@@ -30,13 +30,14 @@ func advance(game, delta: float):
 	game.facing = 1
 	time = minf(DURATION,time+maxf(0.,delta-(previous-game.x)/game.SPEED))
 
-func paint(game):
+func paint(game, push := 0., tilt := 0.):
 	var i := pose()
 	if i < 0: return
-	var feet := Vector2(CENTERS[i],game.FLOOR_Y)
+	var feet := Vector2(CENTERS[i]+push,game.FLOOR_Y)
 	var size := Vector2(240,284)*1.16
 	var crop := Rect2((i%3)*240,(i/3)*284,240,284)
 	game.draw_set_transform(feet,0,Vector2(98,8))
 	game.draw_circle(Vector2.ZERO,1,Color("03050ab8"))
+	game.draw_set_transform(feet,tilt)
+	game.draw_texture_rect_region(SHEET,Rect2(-Vector2(size.x*.5,size.y-6),size),crop,game.room_tint(feet.x))
 	game.draw_set_transform(Vector2.ZERO)
-	game.draw_texture_rect_region(SHEET,Rect2(feet-Vector2(size.x*.5,size.y-6),size),crop,game.room_tint(feet.x))

@@ -1,0 +1,21 @@
+Prompts prepared by Claude, 2026-12-23, for ART_REQUESTS #7 (the last scene, twenty years later).
+Attach to every request: 1 concepts/lab-stairwell-v3.png (style, overrides everything) ·
+2 concepts/subjects/ward-ab-v2.png (approved room, same game) · 3 concepts/ending/ruins-frames.png (Claude's coded draft: layout, light and scale only).
+Optional: the user accepted the coded painting on 2026-12-23. Use this only if the layers are ever repainted.
+Four layers scroll at different speeds while the camera drifts right and finds a man sitting on the ground. Make them one at a time, in the same chat, so the light stays the same.
+Save as concepts/ending/<name>-v1.png, then replace the file of the same name in prototype/ending/. Keep the exact pixel size.
+
+STYLE, repeat in every request:
+Handmade 2.5D horror game background, strict side view, same brush language as image 1: enormous irregular dry-brush strokes, torn edges, big black silhouette masses on midnight indigo, flat two-tone slate blue, three or four flat values, lots of black. The only warm colour is dull ember orange. Copy from image 3 only where things stand; never its thin digital hairs, regular windows or clean polygons. No people, bodies, flags, insignia, text, logos, UI or borders. No glossy CGI, no lens flare, no fine realistic detail.
+
+1 · ruins_sky.png, 2068 x 846, opaque
+Night sky over a city destroyed by a world war. Torn black cloud mass along the top, wind-driven diagonal strokes, two or three leaning columns of smoke, a faint ember glow low on the horizon. Nothing in the lower fifth but haze.
+
+2 · ruins_far.png, 2578 x 846, transparent above the skyline
+Distant gutted apartment blocks with broken stepped crowns and see-through windows, very dark, two values only. Base line at y = 700, solid dark below it.
+
+3 · ruins_street.png, 3564 x 846, transparent above the skyline
+The street. Flat road, ground line at y = 742, black below. Left to right: a gutted block, a burnt-out bus at x 320-650, a leaning power pylon at x 930, a tall collapsed block at x 1060-1480, a second broken pylon at x 1735, a dead tank facing left at x 2070-2440 with its barrel drooping, more ruins to the right edge. Low heaps of embers at x 742, 1500 and 2580 with their light smeared on the road; no flames, the game draws them. Leave the road empty at x 2680-3030: he sits there, by the third embers.
+
+4 · ruins_near.png, 4159 x 846, transparent
+Foreground only: black out-of-focus rubble, bent rods and a broken post along the bottom edge, never higher than y = 420, with wide empty gaps and nothing at x 2950-3800, where the man is found.

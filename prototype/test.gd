@@ -1,5 +1,14 @@
 extends SceneTree
 
+func settle_scare(game):
+	## Keys wait until the scare is over, then the caught screen answers.
+	if game.scare.active():
+		press(KEY_E)
+		press(KEY_ESCAPE)
+		assert(game.phase == game.CAUGHT and not game.pause.visible)
+	for i in 200: game.advance(0,1./60.)
+	assert(game.phase == game.CAUGHT and game.scare.screamed and not game.scare.active() and not game.scare.visible)
+
 func _initialize():
 	run.call_deferred()
 
@@ -36,6 +45,8 @@ func wake(game):
 
 func run():
 	var game = load("res://hall.tscn").instantiate()
+	game.recall.quick = true
+	game.dev_keys = true
 	root.add_child(game)
 	game.set_process(false)
 	var regions := []
@@ -159,7 +170,7 @@ func run():
 	assert(not game.near_note() and not game.note.visible)
 	press(KEY_C)
 	assert(not game.recording)
-	game.x = 274
+	game.x = game.to(274)
 	press(KEY_C)
 	assert(not game.recording)
 	game.preview_camera = true
@@ -184,7 +195,7 @@ func run():
 	press(KEY_ESCAPE)
 	assert(not game.recording and game.x == 274)
 	await process_frame
-	game.x = 610
+	game.x = game.to(610)
 	press(KEY_I)
 	var bag = game.inventory
 	assert(bag.visible and not badge.visible and bag.items.has(bag.PHONE))
@@ -197,14 +208,14 @@ func run():
 	press(KEY_ESCAPE)
 	press(KEY_I)
 	assert(not bag.visible)
-	game.x = 1590
+	game.x = game.to(1590)
 	press(KEY_SPACE)
 	assert(door.state == door.LOCKED and not badge.visible and door.feedback > 0)
 	game.scan_badge(2)
 	assert(door.state == door.LOCKED)
 	game.advance(0,3)
 	assert(door.message.is_empty())
-	game.x = 1150
+	game.x = game.to(1150)
 	assert(not game.nearby())
 	press(KEY_E)
 	assert(badge.visible and badge.current == 2)
@@ -239,7 +250,7 @@ func run():
 			press(KEY_F)
 		assert(not badge.visible and game.nearby_badge() == -1)
 	assert(badge.collected == [0,3,1,2,4])
-	game.x = 610
+	game.x = game.to(610)
 	game.scan_badge(2)
 	assert(door.state == door.LOCKED)
 	press(KEY_I)
@@ -258,7 +269,7 @@ func run():
 	press(KEY_ESCAPE)
 	assert(not badge.visible and bag.visible)
 	press(KEY_I)
-	game.x = 1590
+	game.x = game.to(1590)
 	var reader = badge.reader
 	var start: Vector2 = reader.START.get_center()
 	press(KEY_SPACE)
@@ -331,14 +342,14 @@ func run():
 		game.x = spot
 		press(KEY_SPACE)
 		assert(game.phase == game.EXIT and game.hint > 0)
-	game.x = 1700
+	game.x = game.to(1700)
 	press(KEY_SPACE)
 	assert(game.phase == game.EXIT and door.state == door.LOCKED and door.feedback > 0)
 	game.advance(0,3)
-	game.x = 1150
+	game.x = game.to(1150)
 	press(KEY_E)
 	press(KEY_F)
-	game.x = 1650
+	game.x = game.to(1650)
 	press(KEY_E)
 	assert(badge.current == 2 and reader.visible and not badge.next.visible)
 	press(KEY_F)
@@ -352,7 +363,7 @@ func run():
 	press(KEY_E)
 	assert(game.note.visible and door.state == door.OPEN)
 	press(KEY_ESCAPE)
-	game.x = 250
+	game.x = game.to(250)
 	press(KEY_C)
 	assert(game.recording)
 	game.recording._process(9.76)
@@ -363,7 +374,7 @@ func run():
 	game.save_path = "user://test_save.json"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
 	game.save_exists = false
-	game.x = 600
+	game.x = game.to(600)
 	press(KEY_S)
 	assert(not game.save_exists)
 	game.x = game.TERMINALS[game.EXIT]
@@ -371,51 +382,65 @@ func run():
 	assert(game.save_exists and game.saved_flash > 0)
 	var saved: Dictionary = game.SaveGame.read(game.save_path)
 	assert(int(saved.character) == 2 and int(saved.room) == game.EXIT and saved.door_open)
-	game.x = 1700
+	game.x = game.to(1700)
 	press(KEY_SPACE)
 	assert(game.phase == game.STAIRS)
 	press(KEY_E)
 	assert(game.phase == game.EXIT and badge.collected == [2] and door.state == door.OPEN)
 	press(KEY_E)
-	game.advance(1,5)
+	game.advance(1,9)
 	press(KEY_E)
 	assert(game.phase == game.WARD)
 	for i in 360: game.advance(0,1./60.)
 	assert(game.encounter.mode == game.encounter.PATROL)
-	for i in 300: game.advance(1,1./60.)
+	for i in 540: game.advance(1,1./60.)
 	assert(game.phase == game.CAUGHT)
+	settle_scare(game)
+	# A leftover file from another playthrough must not pull this one into it.
+	game.run_saved = false
+	assert(game.retry_text("E").contains("Эхнээс"))
+	game.run_saved = true
 	# Caught: back to the last save, not the ward door.
 	press(KEY_E)
 	assert(game.phase == game.EXIT and game.x == game.TERMINALS[game.EXIT] and not game.intro)
 	assert(door.state == door.OPEN and badge.collected == [2])
-	game.x = 1700
+	game.x = game.to(1700)
 	press(KEY_E)
-	game.x = 1600
+	game.x = game.to(1600)
 	press(KEY_E)
 	assert(game.phase == game.WARD and badge.collected == [2])
+	# A wasted throw to the right: the next flask is still on the desk.
 	press(KEY_E)
+	assert(game.ward_flasks == 2)
+	press(KEY_G)
+	for i in 150: game.advance(0,1./60.)
+	assert(game.glass.state == game.Glass.DESK and game.phase == game.WARD)
+	for i in 600: game.advance(0,1./60.)
+	press(KEY_E)
+	assert(game.ward_flasks == 1 and game.glass.state == game.Glass.HELD)
 	press(KEY_S)
+	press(KEY_E)
 	press(KEY_G)
 	for i in 30: game.advance(1,1./60.)
 	assert(game.hiding and game.encounter.mode == game.encounter.ALERT)
 	assert(game.glass.impact.x == game.Glass.RADIUS)
-	for i in 216: game.advance(1,1./60.)
+	for i in 330: game.advance(1,1./60.)
 	assert(game.phase == game.WARD and game.encounter.mode == game.encounter.SEARCH)
 	assert(game.encounter.center < game.x)
 	press(KEY_S)
-	for i in 370: game.advance(1,1./60.)
+	for i in 560: game.advance(1,1./60.)
 	press(KEY_E)
 	# Workshop: charge the phone, read a note, then the barred door ends №2's part.
 	var phone = game.phone
-	assert(game.phase == game.WORKSHOP and game.x == 245 and not game.encounter.visible)
-	game.x = 1700
+	assert(game.phase == game.WORKSHOP and game.x == game.to(245) and not game.encounter.visible)
+	game.x = game.to(1700)
 	press(KEY_E)
 	assert(game.phase == game.WORKSHOP)
-	game.x = game.CHARGER_X
+	game.x = game.to(game.CHARGER_X)
 	press(KEY_E)
 	assert(game.charging and not game.charged())
 	game.advance(1,1)
-	assert(game.x == game.CHARGER_X and not phone.visible)
+	assert(game.x == game.to(game.CHARGER_X) and not phone.visible)
 	game.advance(0,game.CHARGE_TIME)
 	assert(game.charged() and not game.charging and phone.visible and phone.reading == -1)
 	press(KEY_DOWN)
@@ -423,7 +448,7 @@ func run():
 	press(KEY_E)
 	assert(phone.reading == 2 and phone.read == [2])
 	game.advance(1,1)
-	assert(game.x == game.CHARGER_X)
+	assert(game.x == game.to(game.CHARGER_X))
 	press(KEY_ESCAPE)
 	assert(phone.visible and phone.reading == -1)
 	press(KEY_UP)
@@ -436,21 +461,36 @@ func run():
 	assert(phone.visible and phone.selected == 0)
 	press(KEY_ESCAPE)
 	press(KEY_R)
-	assert(game.phase == game.WORKSHOP and game.x == 245 and phone.read.is_empty() and not game.charged())
-	game.x = game.CHARGER_X
+	assert(game.phase == game.WORKSHOP and game.x == game.to(245) and phone.read.is_empty() and not game.charged())
+	game.x = game.to(game.CHARGER_X)
 	press(KEY_SPACE)
 	game.advance(0,game.CHARGE_TIME)
 	press(KEY_E)
 	press(KEY_ESCAPE)
 	press(KEY_ESCAPE)
 	assert(phone.read == [0] and not phone.visible)
-	game.x = game.TERMINALS[game.WORKSHOP]
+	# One note is not enough: he does not know yet what he came for.
+	game.x = game.to(1700)
+	press(KEY_E)
+	assert(game.phase == game.WORKSHOP and not phone.done())
+	game.x = game.to(game.CHARGER_X)
+	press(KEY_E)
+	for i in 2:
+		press(KEY_DOWN)
+		press(KEY_E)
+		press(KEY_ESCAPE)
+	press(KEY_ESCAPE)
+	assert(phone.done() and not phone.visible)
+	game.x = game.to(game.TERMINALS[game.WORKSHOP])
 	press(KEY_S)
 	saved = game.SaveGame.read(game.save_path)
 	assert(saved.note_read == game.note_read)
-	assert(int(saved.room) == game.WORKSHOP and saved.phone_read == [0.] and saved.charge_time == game.CHARGE_TIME)
-	game.x = 1700
+	assert(int(saved.room) == game.WORKSHOP and saved.phone_read == [0.,1.,2.] and saved.charge_time == game.CHARGE_TIME)
+	game.x = game.to(1700)
 	press(KEY_E)
+	# The lower floor has its own test: rooms/test_floors.gd.
+	assert(game.phase == game.POWER and game.lower.unlocked and game.character == 2)
+	game.begin_first()
 	# №1 wakes in the hall. №2's open door stays open, the badges №2 took are gone.
 	assert(game.character == 1 and game.phase == game.EXIT and game.intro.get_script() == game.WakeupFirst)
 	assert(door.state == door.OPEN and game.taken_by_second.has(2) and badge.collected.is_empty())
@@ -472,29 +512,133 @@ func run():
 	assert(game.x > game.WakeupFirst.LIE.x and game.depth == 0 and game.facing == 1)
 	assert(game.FIRST_STEPS.has(game.FIRST_STEPS[game.frame]) and game.frame in [1,2,3])
 	await process_frame
-	game.x = 1150
+	game.x = game.to(1150)
 	assert(game.nearby_badge() == -1)
 	assert(not game.near_flask())
-	game.x = 706
+	game.x = game.to(706)
 	assert(game.nearby_badge() == 1)
 	press(KEY_E)
 	press(KEY_F)
 	assert(badge.collected == [1])
-	game.x = 1700
+	game.x = game.to(1700)
 	press(KEY_E)
 	assert(game.phase == game.STAIRS)
 	game.preview_camera = false
-	game.x = 1650
+	# The archive door shows what is missing. The way there leads through the ward.
+	var route = game.route
+	# №1 notices the closed eyes once, and only if №2 closed them.
+	game.set_room(game.EXIT,1230)
+	game.advance(0,.1)
+	assert(not game.beats.eyes_noticed)
+	game.beats.eyes_closed = true
+	game.advance(0,.1)
+	assert(game.beats.eyes_noticed and game.subtitle.text.contains("анижээ"))
+	game.character = 2
+	badge.collected.append(2)
+	game.beats.eyes_closed = false
+	assert(game.beats.near_eyes(game))
 	press(KEY_E)
-	assert(game.phase == game.CONTROL and game.character == 1)
+	assert(game.beats.busy())
+	game.advance(1,1.)
+	assert(game.x == 1230)
+	game.advance(1,1.2)
+	assert(game.beats.eyes_closed and not game.beats.busy() and not game.beats.near_eyes(game))
+	badge.collected.erase(2)
+	game.character = 1
+	game.set_room(game.STAIRS,500)
+	game.x = game.to(1200)
+	press(KEY_E)
+	assert(game.phase == game.STAIRS and route.tried and route.refused > 0. and not route.power)
+	game.x = game.to(1650)
+	press(KEY_E)
+	assert(game.phase == game.WARD and game.ward_flasks == 0 and route.glass.min() <= 200.)
+	press(KEY_G)
+	assert(game.glass.state == game.Glass.BROKEN)
+	press(KEY_E)
+	assert(route.reading and route.report_read)
+	press(KEY_ESCAPE)
+	assert(not route.reading and not game.pause.visible)
+	while route.crunch <= 0.: game.advance(-1,1./60.)
+	assert(game.encounter.mode == game.encounter.ALERT and game.x > 125.)
+	while game.x < game.to(245.): game.advance(1,1./60.)
+	press(KEY_S)
+	assert(game.hiding)
+	for i in 600:
+		if game.encounter.mode == game.encounter.SEARCH: break
+		game.advance(0,1./60.)
+	assert(game.phase == game.WARD and game.encounter.mode == game.encounter.SEARCH and game.encounter.center < game.to(245.))
+	press(KEY_S)
+	for i in 560: game.advance(1,1./60.)
+	assert(game.phase == game.WARD and game.x >= game.to(1610.))
+	press(KEY_E)
+	assert(game.phase == game.WORKSHOP)
+	game.x = game.to(game.CHARGER_X)
+	press(KEY_E)
+	assert(not game.charging and not phone.visible)
+	game.x = game.to(1700)
+	press(KEY_E)
+	assert(game.phase == game.POWER)
+	game.x = game.to(route.LEVER_X)
+	press(KEY_E)
+	assert(route.power)
+	var route_save: Dictionary = game.SaveGame.snapshot(game)
+	game.x = game.to(300)
+	press(KEY_E)
+	assert(game.phase == game.WORKSHOP and game.facing == -1)
+	game.x = game.to(250)
+	press(KEY_E)
+	assert(game.phase == game.WARD and game.encounter.dark)
+	# In the dark a still figure is passed by. A careless walk is not survived.
+	for i in 900: game.advance(0,1./60.)
+	assert(game.phase == game.WARD)
+	game.set_room(game.WARD,1560)
+	for i in 900: game.advance(-1,1./60.)
+	assert(game.phase == game.CAUGHT)
+	settle_scare(game)
+	game.set_room(game.WARD,1560)
+	for i in 9000:
+		if game.x <= game.to(170.): break
+		var gap: float = game.encounter.center-game.x
+		game.advance(0 if absf(gap) < 235. else -1,1./60.)
+	assert(game.phase == game.WARD and game.x <= game.to(170.))
+	press(KEY_E)
+	assert(game.phase == game.STAIRS)
+	game.x = game.to(1200)
+	badge.collected.clear()
+	press(KEY_E)
+	assert(game.phase == game.STAIRS)
+	badge.collected.append(1)
+	game.SaveGame.apply(game,JSON.parse_string(JSON.stringify(route_save)))
+	assert(route.power and route.report_read and route.glass.size() >= 1 and game.phase == game.POWER)
+	game.set_room(game.STAIRS,1200)
+	press(KEY_E)
+	assert(game.phase == game.REST and game.upper.visited)
+	game.upper.tape = true
+	game.set_room(game.CONTROL,game.ControlRoom.DOOR_X)
+	# The torn consent form: seven steps left, two down, and it is his own hand.
+	game.x = game.to(1500)
+	press(KEY_E)
+	assert(game.beats.reading and not game.recording)
+	for i in 7: press(KEY_LEFT)
+	assert(not game.beats.form_read)
+	for i in 2: press(KEY_DOWN)
+	assert(game.beats.form_read and game.beats.gap == Vector2.ZERO)
+	game.advance(1,1.2)
+	assert(game.subtitle.text == "Энэ миний гарын үсэг." and game.x == game.to(1500))
+	press(KEY_ESCAPE)
+	assert(not game.beats.reading and not game.pause.visible)
 	press(KEY_I)
-	assert(bag.visible and bag.items == [1])
+	assert(bag.items == [1,bag.REPORT,bag.FORM])
+	press(KEY_ESCAPE)
+	game.beats.form_read = false
+	press(KEY_I)
+	assert(bag.visible and bag.items == [1,bag.REPORT])
 	mouse(bag.ORIGIN + Vector2(42,42),true)
 	mouse(bag.ORIGIN + Vector2(42,42),false)
 	assert(badge.visible and badge.current == 1)
 	press(KEY_ESCAPE)
 	press(KEY_ESCAPE)
-	game.x = 520
+	game.x = game.to(520)
 	press(KEY_E)
 	assert(not game.recording and game.phase == game.CONTROL)
 	game.advance(1,1.25)
@@ -536,13 +680,27 @@ func run():
 	assert(reel.playing and reel.last == -1 and reel.flash == 0.)
 	reel._process(6.81)
 	assert(game.recording == reel and reel.last == 0)
+	# Leaving before the last shot reminds the player. Leaving after it counts as seen.
+	reel.seek(3.)
+	press(KEY_ESCAPE)
+	assert(not game.recording and game.gun_state == game.Gun.HIDDEN and game.unfinished > 0.)
+	for late in [6.2, -1.]:
+		press(KEY_E)
+		game.advance(0,1.)
+		reel = game.recording
+		if late > 0.:
+			reel.seek(late)
+			press(KEY_ESCAPE)
+			assert(not game.recording and game.gun_state == game.Gun.ON_FLOOR)
+			game.gun_state = game.Gun.HIDDEN
+	reel.seek(6.81)
 	reel._process(2.95)
 	assert(not game.recording and game.x == at_monitor and game.phase == game.CONTROL)
 	game.advance(-1,2.6)
 	press(KEY_E)
 	assert(game.phase == game.STAIRS and game.facing == -1 and badge.collected == [1])
 	assert(game.gun_state == game.Gun.ON_FLOOR and not game.near_pistol())
-	game.advance(-1,5.)
+	game.x = game.to(500)
 	press(KEY_E)
 	assert(game.phase == game.EXIT)
 	game.advance(-1,3.)
@@ -559,10 +717,23 @@ func run():
 	assert(prompt.visible and prompt.pointer != Vector2.ZERO)
 	var floor_save:Dictionary = game.SaveGame.snapshot(game)
 	press(KEY_E)
+	assert(game.can_draw())
+	press(KEY_G)
+	assert(game.drawing_gun() and not game.can_draw())
+	game.SaveGame.apply(game,floor_save)
+	press(KEY_ESCAPE)
+	assert(game.pause.visible)
+	press(KEY_E)
+	assert(not game.pause.visible and game.gun_state == game.Gun.ON_FLOOR)
+	game.dev_keys = false
+	press(KEY_R)
+	assert(not game.intro and game.gun_state == game.Gun.ON_FLOOR)
+	game.dev_keys = true
+	press(KEY_E)
 	assert(not prompt.visible and not game.near_pistol() and game.gun_state == game.Gun.COLLECTED)
 	press(KEY_E)
 	press(KEY_I)
-	assert(bag.visible and bag.items == [bag.GUN,1])
+	assert(bag.visible and bag.items == [bag.GUN,1,bag.REPORT])
 	press(KEY_ENTER)
 	assert(not badge.visible and not bag.visible and game.drawing_gun())
 	var anchor:float = game.x
@@ -590,7 +761,7 @@ func run():
 	game.SaveGame.apply(game,armed_save)
 	assert(game.gun_state == game.Gun.EQUIPPED and game.gun_pose() == 5 and game.entry.finished())
 	press(KEY_I)
-	assert(bag.items == [bag.GUN,1])
+	assert(bag.items == [bag.GUN,1,bag.REPORT])
 	mouse(bag.ORIGIN+Vector2(40,40),true)
 	mouse(bag.ORIGIN+Vector2(40,40),false)
 	assert(not bag.visible and game.gun_state == game.Gun.COLLECTED)
@@ -618,6 +789,89 @@ func run():
 	pickup_save.erase("gun_state")
 	game.SaveGame.apply(game,pickup_save)
 	assert(game.gun_state == game.Gun.HIDDEN)
+	# Confrontation: №2 has returned, one shot, then the stone and the way out.
+	armed_save["entry_seen"] = true
+	game.SaveGame.apply(game,armed_save)
+	press(KEY_E)
+	assert(game.duel.waiting(game) and not game.ending.near_stone(game))
+	game.advance(1,20.)
+	assert(game.x == game.duel.STOP_X)
+	press(KEY_E)
+	assert(game.phase == game.EXIT and not game.ending.taken)
+	game.toggle_gun()
+	press(KEY_G)
+	assert(game.duel.time < 0. and game.drawing_gun() and not game.duel.ready(game))
+	game.advance(0,2.)
+	game.advance(-1,.5)
+	press(KEY_G)
+	assert(game.duel.active() and game.facing == 1)
+	var stand: float = game.x
+	game.advance(-1,.3)
+	assert(game.duel.aim_pose() == 1 and game.duel.fired() < 0. and game.duel.flash() == 0.)
+	game.advance(-1,.13)
+	assert(game.duel.aim_pose() == 2 and game.duel.flash() > .5)
+	press(KEY_G)
+	press(KEY_I)
+	assert(not bag.visible and game.duel.time < .5)
+	game.advance(-1,5.)
+	assert(game.duel.finished() and game.x == stand)
+	press(KEY_G)
+	assert(not game.duel.active())
+	var shot_save: Dictionary = game.SaveGame.snapshot(game)
+	game.x = game.ending.STONE.x
+	press(KEY_E)
+	# He looks back at them before he takes it. The stone is his only after the vow.
+	assert(game.beats.vow == 0. and game.facing == -1 and not game.ending.taken)
+	press(KEY_E)
+	for i in 30: game.advance(1,.1)
+	assert(game.subtitle.text == game.beats.VOW and not game.ending.taken and game.x == game.ending.STONE.x)
+	for i in 25: game.advance(1,.1)
+	assert(game.ending.taken and game.ending.showing and game.gun_state == game.Gun.COLLECTED)
+	game.advance(1,1.)
+	assert(game.x == game.ending.STONE.x)
+	press(KEY_E)
+	assert(not game.ending.showing)
+	press(KEY_I)
+	assert(bag.items == [bag.GUN,bag.STONE,1,bag.REPORT])
+	press(KEY_RIGHT)
+	press(KEY_ENTER)
+	assert(game.ending.showing and not bag.visible)
+	press(KEY_ESCAPE)
+	var stone_save: Dictionary = game.SaveGame.snapshot(game)
+	game.SaveGame.apply(game,shot_save)
+	assert(game.duel.finished() and not game.ending.taken)
+	game.SaveGame.apply(game,stone_save)
+	assert(game.duel.finished() and game.ending.taken and not game.near_pistol())
+	game.x = game.to(1700)
+	press(KEY_E)
+	assert(game.phase == game.STAIRS)
+	game.x = game.to(1200)
+	press(KEY_E)
+	assert(game.phase == game.ESCAPE)
+	press(KEY_E)
+	assert(game.phase == game.ESCAPE)
+	for i in 900:
+		if game.x >= game.to(game.ending.GATE_X)-100.: break
+		game.advance(1,1./60.)
+	assert(absf(game.layout.cam-(game.layout.width-1860.)) < 3.)  # no jump into the last scene
+	game.advance(1,(game.to(game.ending.GATE_X)-game.x)/game.SPEED)
+	press(KEY_E)
+	assert(game.phase == game.FINALE and not game.hall_layers[0].visible)
+	press(KEY_R)
+	assert(game.phase == game.FINALE)
+	for i in 720: game.advance(-1,1./25.)
+	assert(game.ending.time == game.ending.DONE and is_equal_approx(game.ending.road,game.ending.ROAD))
+	assert(not game.hall_layers[0].visible)
+	# Nobody is in the picture until the last third of the drift.
+	var seen: float = (game.ending.SEAT.x-170.-1860.)/game.ending.ROAD
+	assert(seen > .45 and game.ending.SPEAK > game.ending.STOP)
+	for i in 4:
+		# No layer may run out of picture at the end of the walk.
+		assert(game.ending.LAYERS[i].get_width() - game.ending.ROAD*game.ending.DEPTHS[i] >= 1860.)
+	press(KEY_R)
+	assert(game.phase == game.EXIT and game.character == 2 and game.intro and game.duel.time < 0. and not game.ending.taken)
+	assert(game.hall_layers[2].visible and door.state == door.LOCKED)
+	game.SaveGame.apply(game,pickup_save)
 	press(KEY_R)
 	assert(game.character == 1 and game.phase == game.EXIT and game.intro and badge.collected.is_empty())
 	assert(game.taken_by_second == [2] and door.state == door.OPEN)
@@ -626,15 +880,26 @@ func run():
 	assert(not phone.visible and phone.read.is_empty() and not game.charged())
 	assert(game.character == 2 and game.taken_by_second.is_empty() and game.intro.get_script() != game.WakeupFirst)
 	# Continue from the save while the hall wakes up.
+	game.begin_first()
 	press(KEY_L)
+	assert(game.character == 1 and game.intro)
+	game.reset()
+	assert(not game.run_saved)
+	press(KEY_L)
+	assert(game.run_saved)
 	assert(not game.intro and game.phase == game.WORKSHOP and game.character == 2)
-	assert(phone.read == [0] and game.charged() and badge.collected.has(2) and door.state == door.OPEN)
+	assert(phone.done() and game.recall.known[2].size() == 3 and game.charged() and badge.collected.has(2) and door.state == door.OPEN)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
 	game.save_exists = false
 	game.reset()
 	press(KEY_L)
 	assert(game.intro and game.phase == game.EXIT)
+	# The audio thread lets go of a stopped scream a few mixes later; quitting sooner reports a leak.
+	var scream: WeakRef = weakref(game.scare.voice.get_stream_playback()) if game.scare.voice.playing else null
 	game.queue_free()
-	await create_timer(0.1).timeout
-	print("PASS: reveal, wake, phone, paper note, hidden archive, monitor, playback, return, swipe, movement, badges, mouse, reader, rejection, unlock, swing, stairs, patrol, capture, retry, hiding, distraction, ward exit, workshop, charging, phone notes, character switch, first wake, first badges, inventory, control room, Camera 03 zoom and replay, pistol pickup and restore, save, caught load, continue, flask, restart")
+	for i in 40:
+		await create_timer(0.05).timeout
+		if scream == null or scream.get_ref() == null: break
+	await create_timer(0.3).timeout
+	print("PASS: reveal, wake, phone, paper note, hidden archive, monitor, playback, return, swipe, movement, badges, mouse, reader, rejection, unlock, swing, stairs, patrol, capture, retry, hiding, distraction, ward exit, workshop, charging, phone notes, character switch, first wake, first badges, archive lamps, ward glass, switch room, dark ward, inventory, control room, consent form, closed eyes, vow, Camera 03 zoom and replay, pistol pickup and restore, confrontation, stone, exit, finale, save, caught load, continue, pause, foreign save, spare flasks, early exit from Camera 03, flask, restart")
 	quit()

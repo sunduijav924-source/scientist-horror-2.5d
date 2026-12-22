@@ -27,6 +27,16 @@ var charge := 8
 var selected := 0
 var reading := -1
 var read: Array[int] = []
+var boot := 9.  # seconds since it was switched on; the first time it takes a moment
+const BOOT := 2.2
+
+func done() -> bool:
+	return read.size() >= ENTRIES.size()
+
+func _process(delta):
+	if visible and boot < BOOT:
+		boot += delta
+		queue_redraw()
 var font: Font
 
 func _ready():
@@ -41,6 +51,7 @@ func open():
 	queue_redraw()
 
 func key(code: Key):
+	boot = BOOT
 	if reading >= 0:
 		if code in [KEY_ESCAPE, KEY_BACKSPACE, KEY_LEFT]:
 			reading = -1
@@ -77,6 +88,13 @@ func _draw():
 	var y := area.position.y + 16
 	draw_string(font,Vector2(left,y),"ICARUS",HORIZONTAL_ALIGNMENT_LEFT,-1,14,DIM)
 	draw_string(font,Vector2(left,y),"Цэнэг %d%%" % charge,HORIZONTAL_ALIGNMENT_RIGHT,width,14,ACCENT)
+	if boot < BOOT:
+		draw_rect(screen(),Color("05080d"))
+		var on := smoothstep(.3,.9,boot)
+		draw_string(font,Vector2(left,area.get_center().y),"ICARUS",HORIZONTAL_ALIGNMENT_CENTER,width,30,Color(TEXT,on))
+		draw_rect(Rect2(left+40,area.get_center().y+34,width-80,3),Color(RULE,on))
+		draw_rect(Rect2(left+40,area.get_center().y+34,(width-80)*smoothstep(.6,2.,boot),3),Color(ACCENT,on))
+		return
 	y += 48
 	if reading < 0:
 		draw_string(font,Vector2(left,y),"Тэмдэглэл",HORIZONTAL_ALIGNMENT_LEFT,width,24,TEXT)
@@ -88,6 +106,7 @@ func _draw():
 			var damaged := i == ENTRIES.size()
 			draw_string(font,Vector2(left+4,y+20),"0%d" % (i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,12,
 				ACCENT if i == selected else DIM)
+			if read.has(i): draw_string(font,Vector2(left,y+20),"Уншсан",HORIZONTAL_ALIGNMENT_RIGHT,width-4,12,DIM)
 			draw_string(font,Vector2(left+4,y+46),"Файл гэмтсэн" if damaged else ENTRIES[i][0],
 				HORIZONTAL_ALIGNMENT_LEFT,width-8,19,Color("8594a2") if damaged else TEXT)
 			y += 60

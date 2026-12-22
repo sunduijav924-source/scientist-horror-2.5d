@@ -11,6 +11,7 @@ var cap := StyleBoxFlat.new()
 var verb := ""
 var key := ""
 var left := 0.0
+var view := 0.0  # left edge of the screen in the room
 var key_width := KEY_SIZE
 var pointer := Vector2.ZERO
 
@@ -32,7 +33,7 @@ func show_at(anchor: Vector2, action: String, button := "E", point_to := Vector2
 	var width := face.get_string_size(action,HORIZONTAL_ALIGNMENT_LEFT,-1,28).x
 	key_width = maxf(KEY_SIZE,face.get_string_size(button,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+16)
 	var offset := key_width * .5 + 20
-	if (align_left and position.x - offset - width > 20) or position.x + offset + width > 1840:
+	if (align_left and position.x - view - offset - width > 20) or position.x - view + offset + width > 1840:
 		offset = -offset - width
 	if action != verb or key != button or offset != left or not visible or tip != pointer:
 		pointer = tip
@@ -44,7 +45,7 @@ func show_at(anchor: Vector2, action: String, button := "E", point_to := Vector2
 
 func show_pickup(item: Vector2, actor_x: float, action: String, clock: float):
 	# Keep the key outside the silhouette, but the tip fixed to the object.
-	var side := -1. if actor_x > item.x and item.x > 240. else 1.
+	var side := -1. if actor_x > item.x and item.x - view > 240. else 1.
 	var gap := maxf(0., 88. + side*(actor_x-item.x))
 	var anchor := item + Vector2(side*gap, -166. + 3.*sin(clock*3.))
 	show_at(anchor, action, "E", item, side < 0.)

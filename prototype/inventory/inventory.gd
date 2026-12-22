@@ -2,8 +2,8 @@ extends Node2D
 ## Values 0..4 match BadgeView.CARDS. Other items live in their original systems.
 const PHOTO = [preload("res://inventory/first.png"),preload("res://inventory/second.png")]
 const NAMES := ["Г. Барсболд","О. Жаргалцэцэг","С. Мөнгөнцоож","Ү. Мишээл","У. Сундуйжав",
-	"Гар төхөөрөмж","Шилэн колбо","Засварын тэмдэглэл","Гар буу"]
-enum { PHONE=5, FLASK, NOTE, GUN }
+	"Гар төхөөрөмж","Шилэн колбо","Засварын тэмдэглэл","Гар буу","Чулуу","Туршилтын бүртгэл","Зөвшөөрлийн хуудас"]
+enum { PHONE=5, FLASK, NOTE, GUN, STONE, REPORT, FORM }
 const ORIGIN := Vector2(1150,144)
 const PITCH := 90
 const COLS := 6
@@ -48,11 +48,14 @@ func choose_tab(idx:int):
 	items.clear()
 	if tab == 0:
 		if game.gun_state in [game.Gun.COLLECTED, game.Gun.EQUIPPED]: items.append(GUN)
+		if game.ending.taken: items.append(STONE)
 		if game.glass.state == game.Glass.HELD: items.append(FLASK)
 		if game.character == 2: items.append(PHONE)
 	if tab != 2:
 		items.append_array(game.badge.collected)
 	if tab != 1 and game.note_read: items.append(NOTE)
+	if tab != 1 and game.route.report_read: items.append(REPORT)
+	if tab != 1 and game.beats.form_read: items.append(FORM)
 	if tab == 2 and game.character == 2 and game.charged(): items.append(PHONE)
 	queue_redraw()
 
@@ -65,6 +68,19 @@ func inspect():
 		NOTE: game.note.show()
 		GUN: game.toggle_gun()
 		FLASK: return
+		FORM:
+			hide()
+			game.beats.joined = 6.
+			game.beats.open_form()
+			game.queue_redraw()
+		REPORT:
+			hide()
+			game.route.reading = true
+			game.queue_redraw()
+		STONE:
+			hide()
+			game.ending.showing = true
+			game.queue_redraw()
 		_: game.badge.inspect(id)
 
 func key(code:Key):
@@ -153,6 +169,11 @@ func item_icon(id:int,center:Vector2):
 		draw_rect(Rect2(-7,-1,4 if game.charged() else 2,5),PAPER if game.charged() else RED)
 	elif id==GUN:
 		game.Pistol.draw(self,center,false)
+	elif id in [REPORT,FORM]:
+		draw_rect(Rect2(-23,-31,46,62),Color("bdb8ab"))
+		for y in range(-20,26,7): draw_line(Vector2(-16,y),Vector2(15-(y+20)%11,y),Color("4b4740"),1.6)
+	elif id==STONE:
+		draw_texture_rect_region(game.ending.HAND,Rect2(-35,-26,70,52),Rect2(175,160,193,143),Color(1.7,1.7,1.7))
 	elif id==FLASK:
 		draw_texture_rect(game.FLASK,Rect2(-33,-41,66,86),false,Color(1.65,1.65,1.65))
 	else:
@@ -171,7 +192,7 @@ func _draw():
 	label(Vector2(352,265),"%02d / 05"%game.badge.collected.size(),24)
 	label(Vector2(352,318),"БАЙРШИЛ",18,MUTED,true)
 	var rooms={game.EXIT:"Танхим",game.STAIRS:"Шатны хонгил",game.WARD:"Ажиглалтын тасаг",
-		game.CONTROL:"Хяналтын өрөө",game.WORKSHOP:"Багажийн өрөө"}
+		game.CONTROL:"Хяналтын өрөө",game.WORKSHOP:"Багажийн өрөө",game.ESCAPE:"Ослын гарц",game.POWER:"Цахилгааны өрөө"}
 	label(Vector2(352,354),rooms.get(game.phase,""),22)
 	strip(Rect2(993,30,823,60),Color("0e0f10d9"))
 	cap(Vector2(1017,67),"Q")
