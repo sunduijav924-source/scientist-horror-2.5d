@@ -43,4 +43,4 @@
 
 [Эхлэл, дунд, төгсгөлийн гурван кадрыг](scientist-art/concepts/camera-03/arm-sequence-left.png) дээрх баталсан дүртэй зэрэгцүүлж үзье. Мөр, тохой, бугуйн харьцаа, наана цаана давхцах хэсэг, ханцуйны хар сүүдрийг жишнэ. Дараа нь [хэвийн хурдаар](scientist-art/concepts/camera-03/camera-03-button-left.mp4) үзэж, хөдөлгөөн тасалдах эсэхийг шалгана.
 
-Камер 03-ын туршилтыг Godot дээр `prototype/camera/security_camera.tscn` нээж F6-аар ажиллуулна. Space дарж зогсоогоод сумтай товчоор кадр алхана. Төслийн үндсэн хавтсаас `godot --headless --path prototype --script camera/test_press.gd` ажиллуулж гарын урт, тохойн чиглэл, товчтой хүрэлцэх мөчийг шалгаж болно.
+Камер 03-ын туршилтыг Godot дээр `prototype/camera/security_camera.tscn` нээж F6-аар ажиллуулна. Space дарж зогсоогоод сумтай товчоор кадр алхана. Хуучин товч дарах хувилбарыг `prototype/camera/button_study.tscn`-д хадгалсан. Төслийн үндсэн хавтсаас `godot --headless --path prototype --script camera/test_press.gd` ажиллуулж гарын урт, тохойн чиглэл, товчтой хүрэлцэх мөчийг шалгаж болно.

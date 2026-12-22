@@ -1,6 +1,6 @@
 extends SceneTree
 
-const CameraScene = preload("res://camera/security_camera.tscn")
+const CameraScene = preload("res://camera/button_study.tscn")
 const EPS := .001
 
 func _initialize():

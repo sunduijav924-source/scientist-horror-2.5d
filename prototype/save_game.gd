@@ -12,6 +12,8 @@ static func snapshot(game) -> Dictionary:
 	return {
 		"version": VERSION,
 		"character": game.character,
+		"gun_state": game.gun_state,
+		"entry_seen": game.entry.finished(),
 		"room": game.phase,
 		"x": game.x,
 		"door_open": game.door.state == game.door.OPEN,
@@ -19,6 +21,7 @@ static func snapshot(game) -> Dictionary:
 		"taken_by_second": Array(game.taken_by_second),
 		"hall_flask_taken": game.hall_flask_taken,
 		"glass": glass_state,
+		"note_read": game.note_read,
 		"phone_read": Array(game.phone.read),
 		"charge_time": game.charge_time,
 	}
@@ -51,9 +54,13 @@ static func apply(game, data: Dictionary):
 	game.phone.hide()
 	game.charging = false
 	game.character = int(data.character)
+	game.gun_state = int(data.get("gun_state",game.Gun.HIDDEN)) if game.character == 1 else game.Gun.HIDDEN
+	game.entry.time = game.entry.DURATION if game.character == 1 and data.get("entry_seen",false) else 0.
+	game.draw_time = game.DRAW_TICKS.back()/24.
 	game.taken_by_second = ints(data.taken_by_second)
 	game.hall_flask_taken = bool(data.hall_flask_taken)
 	game.badge.collected = ints(data.collected)
+	game.note_read = bool(data.get("note_read",false))
 	game.phone.read = ints(data.phone_read)
 	game.charge_time = float(data.charge_time)
 	game.door.reset()

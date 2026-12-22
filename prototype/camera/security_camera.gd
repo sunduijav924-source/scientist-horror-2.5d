@@ -3,6 +3,7 @@ extends Node2D
 ## Seekable time is shared by the actors, the button, the tape and the OSD.
 
 signal dismissed
+signal finished
 
 const Hall = preload("res://hall.gd")
 const ACTORS = preload("res://camera/actors.png")
@@ -16,7 +17,7 @@ const PRESS_ORIGIN := Vector2(830,354)
 const SCREEN := Rect2(0,0,1860,846)
 const NIGHT := Color("060913")
 const IVORY := Color("e6e4da")
-const DURATION := 6.8
+var duration := 6.8
 const FPS := 24.0
 const SPLICES := [0.05,1.91,3.64,4.35,5.81,6.54]
 
@@ -65,10 +66,11 @@ func _ready():
 
 func _process(delta):
 	if playing:
-		if embedded and clock + delta >= DURATION:
+		if embedded and clock + delta >= duration:
+			finished.emit()
 			dismissed.emit()
 		else:
-			seek(fmod(clock + delta,DURATION))
+			seek(fmod(clock + delta,duration))
 
 func _unhandled_key_input(event: InputEvent):
 	if not event.pressed:
@@ -100,7 +102,7 @@ func _press_region() -> Rect2:
 	return Rect2(Vector2(i%6,floori(i/6.0))*PRESS_SIZE,PRESS_SIZE)
 
 func seek(seconds: float):
-	clock = clampf(seconds,0,DURATION)
+	clock = clampf(seconds,0,duration)
 	var inset := clock > 2.12 and clock < 3.57
 	var focus := Vector2(892,510) if inset else SCREEN.get_center()
 	zoom = 2.54 if inset else 1.0
@@ -113,7 +115,7 @@ func seek(seconds: float):
 		damage = maxf(damage,1.0-smoothstep(.035,.16,absf(clock-splice)))
 	tape.set_shader_parameter("clock",clock)
 	tape.set_shader_parameter("damage",damage)
-	tape.set_shader_parameter("exposure",smoothstep(0,.33,clock)*(1.-smoothstep(6.29,DURATION,clock)))
+	tape.set_shader_parameter("exposure",smoothstep(0,.33,clock)*(1.-smoothstep(6.29,duration,clock)))
 	queue_redraw()
 
 func _world():

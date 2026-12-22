@@ -1,0 +1,55 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://rooms/study.gd" id="1"]
+[ext_resource type="Script" path="res://rooms/painted_light.gd" id="2"]
+[ext_resource type="Texture2D" path="res://rooms/rooms-02-v2.png" id="3"]
+
+[node name="SixRooms" type="Node2D"]
+scale = Vector2(2, 2)
+script = ExtResource("1")
+art = ExtResource("3")
+cell_width = 768.0
+rows = PackedFloat32Array(3, 346, 674)
+floors = PackedFloat32Array(314, 313, 302, 302, 302, 302)
+reflection = 0.61
+
+[node name="Morgue" type="Marker2D" parent="."]
+position = Vector2(736, 139)
+script = ExtResource("2")
+ink = Color(0.54,0.71,0.86,1)
+spread = 215.0
+slope = -0.35
+
+[node name="Pharmacy" type="Marker2D" parent="."]
+position = Vector2(544, 52)
+script = ExtResource("2")
+ink = Color(0.56,0.74,0.68,1)
+spread = 262.0
+slope = -0.60
+
+[node name="Office" type="Marker2D" parent="."]
+position = Vector2(519, 188)
+script = ExtResource("2")
+ink = Color(0.94,0.62,0.36,1)
+spread = 178.0
+slope = -0.17
+
+[node name="Canteen" type="Marker2D" parent="."]
+position = Vector2(710, 50)
+script = ExtResource("2")
+ink = Color(0.53,0.66,0.84,1)
+spread = 265.0
+slope = -0.60
+
+[node name="Freight" type="Marker2D" parent="."]
+position = Vector2(637, 38)
+script = ExtResource("2")
+ink = Color(0.85,0.28,0.20,1)
+spread = 210.0
+
+[node name="Vent" type="Marker2D" parent="."]
+position = Vector2(224, 234)
+script = ExtResource("2")
+ink = Color(0.48,0.64,0.84,1)
+spread = 238.0
+slope = 0.52

@@ -12,6 +12,7 @@ var verb := ""
 var key := ""
 var left := 0.0
 var key_width := KEY_SIZE
+var pointer := Vector2.ZERO
 
 func _ready():
 	var serif := SystemFont.new()
@@ -25,21 +26,37 @@ func _ready():
 	cap.shadow_offset = Vector2(1,2)
 	hide()
 
-func show_at(anchor: Vector2, action: String, button := "E"):
+func show_at(anchor: Vector2, action: String, button := "E", point_to := Vector2.INF, align_left := false):
+	var tip := Vector2.ZERO if point_to == Vector2.INF else point_to - anchor.round()
 	position = anchor.round()
 	var width := face.get_string_size(action,HORIZONTAL_ALIGNMENT_LEFT,-1,28).x
 	key_width = maxf(KEY_SIZE,face.get_string_size(button,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+16)
 	var offset := key_width * .5 + 20
-	if position.x + offset + width > 1840:
+	if (align_left and position.x - offset - width > 20) or position.x + offset + width > 1840:
 		offset = -offset - width
-	if action != verb or key != button or offset != left or not visible:
+	if action != verb or key != button or offset != left or not visible or tip != pointer:
+		pointer = tip
 		key = button
 		verb = action
 		left = offset
 		queue_redraw()
 	show()
 
+func show_pickup(item: Vector2, actor_x: float, action: String, clock: float):
+	# Keep the key outside the silhouette, but the tip fixed to the object.
+	var side := -1. if actor_x > item.x and item.x > 240. else 1.
+	var gap := maxf(0., 88. + side*(actor_x-item.x))
+	var anchor := item + Vector2(side*gap, -166. + 3.*sin(clock*3.))
+	show_at(anchor, action, "E", item, side < 0.)
+
 func _draw():
+	if pointer != Vector2.ZERO:
+		var end := pointer - Vector2(0,18)
+		var path := PackedVector2Array([Vector2(0,KEY_SIZE*.5),Vector2(0,end.y-34),end])
+		draw_polyline(path,SHADOW,4.,true)
+		draw_polyline(path,Color("e1d9c6d9"),1.6,true)
+		draw_circle(end,5.,SHADOW,true,-1.,true)
+		draw_circle(end,3.,Color("ffdfa5"),true,-1.,true)
 	var at := Vector2(left,9)
 	draw_string_outline(face,at,verb,HORIZONTAL_ALIGNMENT_LEFT,-1,28,4,Color("07091088"))
 	draw_string(face,at+Vector2(1,2),verb,HORIZONTAL_ALIGNMENT_LEFT,-1,28,SHADOW)
