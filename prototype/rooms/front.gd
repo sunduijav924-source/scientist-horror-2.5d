@@ -19,14 +19,16 @@ func _init(owner):
 func shown() -> bool:
 	# The film of the ending starts from the last room, and that frame has nothing in front.
 	# Puzzles that have to be counted or read across the room, and the run, stay clear too.
-	return game.layout.name != "" and game.layout.width > 2000. and game.phase not in [game.ESCAPE,game.CAUGHT,game.CHAMBER,game.CRYO,game.CHRONO,game.ECHO,game.VENT]
+	return game.layout.name != "" and game.layout.width > 2000. and game.phase not in [game.ESCAPE,game.CAUGHT,game.CHAMBER,game.CRYO,game.CHRONO,game.ECHO,game.VENT,game.REST]
 
 func shape() -> int:
 	return game.phase%SHAPES.size()
 
 func at() -> float:
 	## World x of its middle. In the middle of the room both layers agree.
-	var middle: float = game.layout.width*(.40 if game.phase%2 else .62)
+	# Where the wall behind it has nothing to read.
+	var place: float = {game.OFFICE: .45, game.HOLDING: .36}.get(game.phase,.40 if game.phase%2 else .62)
+	var middle: float = game.layout.width*place
 	var cam: float = roundf(game.layout.cam)
 	return middle-(cam-(middle-930.))*(DEPTH-1.)
 

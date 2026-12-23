@@ -41,7 +41,7 @@ func current(g) -> Array:
 		if g.phase == g.LIFT: return ["Лифтээр зугт","Тэр ойртож байна."]
 		if g.phase == g.VENT: return ["Гүй","Тэр ойртож байна."]
 		return ["Танхимд буцах өөр зам ол","Чулуу үлдвэл бүх зүйл давтагдана."]
-	if g.ending.taken and g.phase == g.ECHO: return ["Цуурайгаараа хаалга онгойлго","Зургаан секундийн өмнөх алхам тань араас ирнэ."]
+	if g.ending.taken and g.phase == g.ECHO: return ["Цуурайгаараа хаалга онгойлго","Зургаан секундын өмнөх алхам тань араас ирнэ."]
 	if g.ending.taken: return ["Гадагш гар","Та үүнийг засна."]
 	if g.duel.finished(): return ["Чулууг ав","Багийнхан тань энд хэвтсээр байна."]
 	if g.gun_state != g.Gun.HIDDEN:

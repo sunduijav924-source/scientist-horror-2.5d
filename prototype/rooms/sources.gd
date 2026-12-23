@@ -49,10 +49,28 @@ func layer(canvas:Node2D,rect:Rect2,tag:Vector2,texture:Texture2D):
 		rect.end,Vector2(rect.position.x,rect.end.y)])
 	canvas.draw_polygon(points,PackedColorArray([Color.WHITE]),PackedVector2Array([tag,tag,tag,tag]),texture)
 
+func draw_wall_shadow(game,sheet:Texture2D,crop:Rect2,size:Vector2,feet:Vector2,direction:int):
+	## The big flat shadow of lab-stairwell-v3: larger than he is, thrown away from the lamp,
+	## and gone where the lamp no longer reaches (Claude, 2026-12-24, trial).
+	var room: String = game.layout.name
+	if not rooms.has(room) or (room == "ward" and game.route.dark(game)) or game.upper.dark(game): return
+	var lamp: Vector2 = rooms[room].position
+	if room == "morgue" and feet.x < 1410.: lamp = $Pharmacy.position
+	var away: float = feet.x-lamp.x
+	var strength := .74*exp(-pow(away/560.,2.))
+	if room == "power" and game.route.power: strength *= .2
+	if strength < .03: return
+	var grow := 1.46-.16*smoothstep(0.,520.,absf(away))
+	var tall := size*grow
+	game.draw_set_transform(Vector2(feet.x+clampf(away*.42,-150.,150.),game.room_floor-2.),0,Vector2(direction,1))
+	game.draw_texture_rect_region(sheet,Rect2(Vector2(-tall.x*.5,-tall.y),tall),crop,Color(.012,.014,.024,strength))
+	game.draw_set_transform(Vector2.ZERO)
+
 func draw_actor(game,sheet:Texture2D,crop:Rect2,size:Vector2,feet:Vector2,direction:int,custom_pose:bool):
 	var room:String = game.layout.name
 	var dark:bool = (room == "ward" and game.route.dark(game)) or game.upper.dark(game)
 	var ground := feet if room.is_empty() else Vector2(feet.x,game.room_floor)
+	if not room.is_empty() and not custom_pose: draw_wall_shadow(game,sheet,crop,size,feet,direction)
 	configure(game.material,room,ground,sheet,crop,size,direction,game.route.power,dark,game.ending.taken)
 	var tint := Vector3(.98,1.01,1.12)  # a shade above the wall, as in lab-stairwell-v3
 	if room.is_empty():
