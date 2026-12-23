@@ -78,9 +78,11 @@ def put(self, wall, dim=1., torn=1.5, fade=1., tone=(1,1,1), shade=1.):
     y,x = np.mgrid[0:self.h,0:self.w].astype(float); L = max(60,min(self.w,self.h)*.55); r = np.random.default_rng(self.seed+9)
     q = blur(r.normal(size=(self.h+40,self.w+40)),(L*.32,L*.22))[20:-20,20:-20]; q = q/(q.std()+1e-6)*.62+.75*(y/self.h-.5)+.45*(x/self.w-.5)
     q = fray(q,52,20 if self.w*self.h > 60000 else 7,self.seed+31,1.6); dark = np.clip((q-(1.30-1.45*shade))*7,0,1)*np.clip(.25+shade*1.15,0,.93)
+    dark *= 1-.72*blur(keep,1.5)  # what has to be read stays out of the shadow
     rgb = rgb*(1-dark[...,None])+BLACK*dark[...,None]
-    # Bright lines are laid with an almost dry brush.
-    rgb *= (1-np.clip((lum-88)/80,0,1)*np.clip(n-.45,0,.6)*(not read))[...,None]
+    # Bright lines are laid with an almost dry brush. A pale face or a word is not a line.
+    thin = np.clip((lum-blur(lum,5)-22)/30,0,1)*(1-warm)
+    rgb *= (1-np.clip((lum-88)/80,0,1)*thin*np.clip(n-.45,0,.6)*(not read))[...,None]
     y0,x0 = self.y0,self.x0; cut = wall.p[y0:y0+self.h,x0:x0+self.w]; g = wall.dry[y0:y0+self.h,x0:x0+self.w,None]; k = (m*fade)[...,None]
     cut[:] = cut*(1-k)+rgb*dim*k*(1+.05*g)
 

@@ -144,6 +144,7 @@ godot --headless --script test.gd
 godot --headless --script rooms/test_floors.gd
 godot --headless --script intro/test_menu.gd
 godot --headless --script playthrough.gd   # бүтэн тоглоом, эхнээс төгсгөл
+godot --headless --script monkey.gd -- 1   # өрөө бүрд санамсаргүй товч, гацаа хайна (тоо = seed)
 ```
 
 ## Танхимын гэрэл, багийн гишүүд
