@@ -59,6 +59,7 @@ func key(game, code: Key):
 			if not held and order == RIGHT:
 				solved = true
 				open = false
+				game.front.pass_by()
 				game.subtitle.say("Тав нь байрандаа. Би энд, тэдний дунд байсан.",4.5)
 
 func input(game):

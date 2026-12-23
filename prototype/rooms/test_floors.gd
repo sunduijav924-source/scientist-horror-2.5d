@@ -657,6 +657,10 @@ func check_archive():
 	var data = JSON.parse_string(JSON.stringify(game.SaveGame.snapshot(game)))
 	game.SaveGame.apply(game,data)
 	assert(a.solved and game.phase == game.ARCHIVE)
+	# №17 goes by between him and the camera, once, and is not something he can meet.
+	assert(game.front.passer != null)
+	wait(13.)
+	assert(game.front.passer == null and game.phase == game.ARCHIVE)
 	game.x = game.layout.width-150.
 	press(KEY_E)
 	game.x = game.to(game.TERMINALS[game.OFFICE])

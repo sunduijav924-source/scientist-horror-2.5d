@@ -163,14 +163,13 @@ func paint_room(phase: int):
 		left = right
 
 func paint_signs():
-	# Stairs, and the two old computers where he can save.
+	# Stairs, and the places where he can save.
 	var steps: Array = {2: [Vector2(332,350)], 1: [Vector2(500,290),Vector2(1262,566)], 0: [Vector2(120,112)]}[level]
 	for at in steps:
 		draw_rect(Rect2(at-Vector2(15,15),Vector2(30,30)),Color("26282c"))
 		draw_polyline(PackedVector2Array([at+Vector2(-10,9),at+Vector2(-5,9),at+Vector2(-5,4),at+Vector2(0,4),at+Vector2(0,-1),at+Vector2(5,-1),at+Vector2(5,-6),at+Vector2(11,-6)]),Color("c4c1b6"),3.)
-	if level != 1: return
-	for place in [[game.EXIT,.1],[game.WORKSHOP,.36]]:
-		if not been(place[0]): continue
+	for place in [[game.EXIT,.1],[game.WORKSHOP,.36],[game.OFFICE,.6],[game.CRYO,.8]]:
+		if plan[place[0]][0] != level or not been(place[0]): continue
 		var room := box(place[0])
 		var at := Vector2(room.position.x+room.size.x*place[1]+4,room.end.y-20.)
 		draw_rect(Rect2(at-Vector2(11,11),Vector2(22,22)),Color("3b62b8"))

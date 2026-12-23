@@ -148,6 +148,8 @@ var note := preload("res://note_view.gd").new()
 var door := preload("res://security_door.gd").new()
 var recording: Node2D
 
+var front := preload("res://rooms/front.gd").new(self)
+
 func _ready():
 	add_child(room_lights)
 	material = ShaderMaterial.new()
@@ -180,6 +182,7 @@ func _ready():
 			encounter.hear(at)
 			route.broke(at.x)
 		elif lower.has(self,phase): lower.lure(self,at.x))
+	add_child(front)
 	add_child(audio)
 	add_child(prompt)
 	add_child(throw_prompt)
@@ -245,6 +248,7 @@ func reset():
 	chamber.reset()
 	echo.reset()
 	archive.reset()
+	front.clear()
 	cryo.reset()
 	papers.reset()
 	tasks.reset()
@@ -303,6 +307,7 @@ func begin_first(from_second := true):
 	chamber.reset()
 	echo.reset()
 	archive.reset()
+	front.clear()
 	cryo.reset()
 	papers.reset()
 	tasks.begin_first()
@@ -1092,6 +1097,7 @@ func advance(direction: int, delta: float):
 		echo.advance(self,delta)
 	route.advance(self,delta,old)
 	layout.follow(x,facing,delta)
+	front.advance(delta)
 	slide()
 	if lower.has(self,phase):
 		lower.advance(self,delta)

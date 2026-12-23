@@ -4,6 +4,7 @@ extends RefCounted
 ## Below lives №09, the crawler: blind, it feels steps through the floor from far away and
 ## finds nobody who is off the floor or standing still.
 ## Everything about being seen, heard, hidden and chased on this floor is in this file.
+const PIPE := preload("res://rooms/close/duct_pipe.webp")
 const Stand := preload("res://wakeup.gd")
 const SEE := 430.
 const HEAR := 220.
@@ -414,11 +415,7 @@ func paint_over(game):
 		game.encounter.paint_crawler(game,game.encounter.position.y)
 	if game.phase == game.VENT:
 		for at in beams(game):
-			game.draw_colored_polygon(PackedVector2Array([Vector2(at-64,470),Vector2(at+70,430),Vector2(at+84,486),Vector2(at-50,530)]),Color("28324a"))
-			game.draw_colored_polygon(PackedVector2Array([Vector2(at-58,500),Vector2(at+78,460),Vector2(at+84,486),Vector2(at-50,530)]),Color("0d1019"))
-			game.draw_polyline(PackedVector2Array([Vector2(at-64,470),Vector2(at+70,430)]),Color("6f82ac"),4.,true)
-			game.draw_line(Vector2(at+30,440),Vector2(at+38,104),Color("141a29"),14.)
-			game.draw_line(Vector2(at-40,520),Vector2(at-52,560),Color("10131d"),7.)
+			game.draw_texture(PIPE,Vector2(at-96,90))
 	if game.phase == game.LIFT and gate >= 0.:
 		var shut := smoothstep(0.,GATE_TIME,gate)
 		var frame: Rect2 = game.layout.area(GATE)
