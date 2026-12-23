@@ -42,7 +42,8 @@ var running := false
 var room_floor := 742.
 
 const EXIT_X := 1610.0
-enum {EXIT, STAIRS, WARD, CAUGHT, END, WORKSHOP, CONTROL, ESCAPE, FINALE, POWER, HOLDING, MORGUE, VENT, LIFT, REST, CANTEEN, OFFICE}
+enum {EXIT, STAIRS, WARD, CAUGHT, END, WORKSHOP, CONTROL, ESCAPE, FINALE, POWER, HOLDING, MORGUE, VENT, LIFT, REST, CANTEEN, OFFICE,
+	CHRONO, CHAMBER}
 const ControlRoom = preload("res://camera/control_room.gd")
 var monitor_zoom := 0.
 # Workshop after the ward (Claude): charge the phone at the desk, read a note,
@@ -67,6 +68,9 @@ var time_stairs := preload("res://time_stairs/crossing.gd").new()
 var panel := preload("res://power_panel/panel.gd").new()
 var photo := preload("res://photo17/photo.gd").new()
 var lower := preload("res://rooms/lower_floor.gd").new()
+var chrono := preload("res://rooms/chrono.gd").new()
+var chamber := preload("res://rooms/chamber.gd").new()
+var deck := preload("res://rooms/tape_deck.gd").new()
 var upper := preload("res://rooms/upper_floor.gd").new()
 var papers := preload("res://papers.gd").new()
 var tasks := preload("res://tasks.gd").new()
@@ -233,6 +237,9 @@ func reset():
 	beats.reset()
 	lower.reset()
 	upper.reset()
+	chrono.reset()
+	deck.reset()
+	chamber.reset()
 	papers.reset()
 	tasks.reset()
 	map.reset()
@@ -285,6 +292,9 @@ func begin_first(from_second := true):
 	beats.begin_first()
 	lower.leave()
 	upper.reset()
+	chrono.reset()
+	deck.reset()
+	chamber.reset()
 	papers.reset()
 	tasks.begin_first()
 	map.visited[1] = {}
@@ -490,11 +500,13 @@ func set_room(next:int, spawn:float):
 	for layer in hall_layers:
 		layer.visible = phase == EXIT
 	encounter.unstage()
-	encounter.crawler = phase in [MORGUE,VENT,LIFT]
-	encounter.visible = phase in [STAIRS,WARD,HOLDING,MORGUE,VENT,LIFT] or upper.haunted(self)
+	encounter.crawler = phase in [MORGUE,CHAMBER,VENT,LIFT]
+	encounter.visible = phase in [STAIRS,WARD,HOLDING,MORGUE,CHAMBER,VENT,LIFT] or upper.haunted(self)
 	upper.retry = {}
 	papers.open = ""
 	upper.safe = false
+	chrono.open = false
+	deck.open = false
 	encounter.clock = 0.  # time in this room, also drives the first caption
 	if phase == WARD:
 		ward_flasks = 3 if character == 2 else 0
@@ -715,6 +727,10 @@ func open_recording():
 	if not near_monitor() or recording or badge.visible:
 		return
 	if phase == CONTROL and not upper.tape: return
+	if phase == CONTROL and not deck.cued:
+		deck.begin()
+		queue_redraw()
+		return
 	# Load on demand. The recording references this room's art and team list.
 	recording = load("res://camera/security_camera.tscn").instantiate()
 	recording.embedded = true
@@ -804,6 +820,18 @@ func _unhandled_key_input(event: InputEvent):
 			recall.after(papers.open)
 			papers.open = ""
 			queue_redraw()
+		return
+	if chamber.choosing:
+		chamber.key(event.physical_keycode)
+		queue_redraw()
+		return
+	if deck.open:
+		deck.key(self,event.physical_keycode)
+		queue_redraw()
+		return
+	if chrono.open:
+		chrono.key(event.physical_keycode)
+		queue_redraw()
 		return
 	if upper.safe:
 		upper.key(self,event.physical_keycode)
@@ -952,6 +980,18 @@ func advance(direction: int, delta: float):
 			recording.process_mode = Node.PROCESS_MODE_INHERIT
 		queue_redraw()
 		return
+	if chamber.choosing:
+		chamber.time += delta
+		queue_redraw()
+		return
+	if deck.open:
+		deck.advance(delta)
+		queue_redraw()
+		return
+	if phase == CHRONO: chrono.advance(self,delta)
+	if chrono.open:
+		queue_redraw()
+		return
 	if inventory.visible or recording or badge.visible or note.visible or phone.visible or ending.showing or route.reading or papers.open != "" or upper.safe:
 		return
 	if beats.advance(self,delta):
@@ -1020,9 +1060,10 @@ func advance(direction: int, delta: float):
 		lower.advance(self,delta)
 		if phase == VENT and x >= to(1700.): set_room(LIFT,170)
 	if phase == WARD or upper.haunted(self):
-		if encounter.advance(x,hiding,walking,delta,running):
+		if upper.calm > 0.: upper.listen(self,delta)
+		elif encounter.advance(x,hiding,walking,delta,running):
 			catch_player()
-	elif phase in [STAIRS,CONTROL,ESCAPE,POWER,REST,CANTEEN,OFFICE,HOLDING,MORGUE,VENT,LIFT]:
+	elif phase in [STAIRS,CONTROL,ESCAPE,POWER,REST,CANTEEN,CHRONO,OFFICE,CHAMBER,HOLDING,MORGUE,VENT,LIFT]:
 		encounter.clock += delta
 	elif phase == WORKSHOP:
 		encounter.clock += delta
@@ -1067,6 +1108,7 @@ func room_tint(at_x: float) -> Color:
 		var lamp := light_strength(at_x,Vector2(to(route.LEVER_X),0),620.)*(.15 if route.power else 1.)
 		return Color("8790ad").lerp(Color(1.45,1.15,.8),lamp)
 	if phase == REST: return Color("8d97b6").lerp(Color(1.4,1.14,.84),light_strength(at_x,Vector2(to(905),0),440.))
+	if phase == CHAMBER and chamber.past: return Color("9a93a0").lerp(Color(1.4,1.14,.84),light_strength(at_x,Vector2(1684,0),620.))
 	if phase == OFFICE: return Color("7f8aa8").lerp(Color(1.3,1.08,.82),light_strength(at_x,Vector2(to(1040),0),340.))
 	if phase == LIFT: return Color("7a86a6").lerp(Color(1.2,.72,.68),light_strength(at_x,Vector2(to(1270),0),430.))
 	if phase == WARD and route.dark(self): return Color("4a5268")
@@ -1214,6 +1256,7 @@ func _draw():
 	else:
 		if encounter.visible and not encounter.show_behind_parent: layout.paint(self)
 		if upper.has(self,phase): upper.paint_room(self)
+		if phase == CHAMBER: chamber.paint_room(self)
 		if phase == POWER:
 			route.paint_switches(self)
 		if phase == STAIRS and character == 1 and not ending.taken:
@@ -1284,6 +1327,18 @@ func _draw():
 	if papers.open != "":
 		prompt.hide()
 		modal = papers.paint
+		return
+	if chamber.choosing:
+		prompt.hide()
+		modal = chamber.paint_choice
+		return
+	if deck.open:
+		prompt.hide()
+		modal = deck.paint
+		return
+	if chrono.open:
+		prompt.hide()
+		modal = chrono.paint_close
 		return
 	if upper.safe:
 		prompt.hide()

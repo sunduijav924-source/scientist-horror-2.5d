@@ -4,7 +4,7 @@ extends Node2D
 	"stairs": $Stairs, "ward": $Ward, "workshop": $Workshop, "power": $Power,
 	"holding": $Holding, "morgue": $Morgue, "vent": $Vent, "lift": $Freight,
 	"rest": $Rest, "canteen": $Canteen, "office": $Office, "control": $Control,
-	"escape": $Escape
+	"escape": $Escape, "chrono": $Chrono, "chamber": $Chamber
 }
 
 func configure(paint:ShaderMaterial, room:String, feet:Vector2, sheet:Texture2D,
@@ -24,7 +24,7 @@ func configure(paint:ShaderMaterial, room:String, feet:Vector2, sheet:Texture2D,
 		paint.set_shader_parameter("energy",smoothstep(0.,116.,absf(feet.x-788.)))
 	elif room == "power" and power_switched:
 		paint.set_shader_parameter("energy",.15)
-	elif dark and room in ["ward","rest","canteen","office"]:
+	elif dark and room in ["ward","rest","canteen","chrono","office"]:
 		paint.set_shader_parameter("energy",0.)
 	paint.set_shader_parameter("shared_room",other != null)
 	if other:
@@ -61,7 +61,7 @@ func draw_actor(game,sheet:Texture2D,crop:Rect2,size:Vector2,feet:Vector2,direct
 		if dark: tint = Vector3(.29,.32,.41)
 		# Hiding or climbing onto furniture must never turn off the room light.
 		game.material.set_shader_parameter("shadow_strength",.15 if custom_pose else 1.)
-		layer(game,Rect2(0,ground.y,game.layout.width,80.),FLOOR_UV,game.layout.PICTURES[room])
+		layer(game,Rect2(0,ground.y,game.layout.width,80.),FLOOR_UV,game.layout.picture)
 	if custom_pose: return
 	game.material.set_shader_parameter("coat_tint",tint)
 	layer(game,Rect2(feet-size*Vector2(.5,1.),size),FIGURE_UV,sheet)

@@ -64,12 +64,15 @@ func leave():
 	notice_time = 0.
 
 func has(game, phase: int) -> bool:
-	return phase in [game.HOLDING,game.MORGUE,game.VENT,game.LIFT]
+	return phase in [game.HOLDING,game.MORGUE,game.CHAMBER,game.VENT,game.LIFT]
 
 func enter(game, phase: int):
 	leave()
 	game.encounter.place(-900.)
 	if phase == game.LIFT: arriving = 2.2
+	if phase == game.CHAMBER: game.chamber.enter(game)
+	# Two long rooms lie behind him by now: caught in the duct, he runs the duct again.
+	if phase == game.VENT: game.upper.retry = game.SaveGame.snapshot(game)
 
 func tell(text: String, seconds := 4.):
 	notice = text
@@ -169,6 +172,7 @@ func input(game, key: Key) -> bool:
 		return true
 	if not use or hiding_at > 0.: return true
 	match game.phase:
+		game.CHAMBER: game.chamber.input(game)
 		game.HOLDING:
 			if game.x >= game.to(1540.):
 				if present: pushing = 0.
@@ -184,7 +188,7 @@ func input(game, key: Key) -> bool:
 					game.photo.open()
 				else: game.papers.read("letter")
 		game.MORGUE:
-			if game.at_end(): game.set_room(game.VENT,150)
+			if game.at_end(): game.set_room(game.CHAMBER,290)
 			elif absf(game.x-game.to(790.)) <= 130.: game.papers.read("tag")
 			elif absf(game.x-CABINET.x) <= 110.: game.papers.read("stock")
 		game.LIFT:
@@ -200,6 +204,7 @@ func hidden(game) -> bool:
 
 func limit(game, from: float, to: float) -> float:
 	## Fallen ducts in the way: duck in time and keep running, or stop at each.
+	if game.phase == game.CHAMBER: return from if game.chamber.busy() else game.chamber.limit(from,to)
 	if game.phase != game.VENT: return to
 	for at in beams(game):
 		if from <= at-34. and to > at-34. and duck <= 0.: return at-34.
@@ -209,6 +214,7 @@ func advance(game, delta: float):
 	notice_time = maxf(0.,notice_time-delta)
 	duck = maxf(0.,duck-delta)
 	if not has(game,game.phase): return
+	if game.phase == game.CHAMBER and game.chamber.advance(game,delta): return
 	var m = game.encounter
 	if bed_time >= 0.: slide_under(game,delta)
 	if game.phase == game.MORGUE and not tag_done and (game.papers.seen.has("tag") or game.x > game.to(940.)):
@@ -249,6 +255,10 @@ func come(game, at: float):
 		game.MORGUE:
 			plan = [[game.to(1380.),260.,1.4],[game.to(850.),190.,2.4],[-320.,300.,0.]]
 			tell("Гарах замаас ирж байна. Тэр алхааг шалаар мэдэрдэг. Шалнаас дээш гар!",5.)
+		game.CHAMBER:
+			hunting = false
+			lost = 0.
+			plan = game.chamber.rounds(game)
 		_:
 			plan = []
 			hunting = true
@@ -276,7 +286,7 @@ func sense(game, delta: float):
 				hunting = false
 				lost = 0.
 				rest = 1.4
-		elif m.crawler and game.phase == game.MORGUE and not game.walking and absf(gap) > 90.:
+		elif m.crawler and game.phase in [game.MORGUE,game.CHAMBER] and not game.walking and absf(gap) > 90.:
 			# A still man leaves no trace in the floor.
 			lost += delta
 			if lost > .9:
@@ -327,6 +337,9 @@ func move(game, delta: float):
 			if game.phase == game.HOLDING:
 				plan = [[game.to(1600.),170.,1.2],[182.,170.,2.4]]
 				step = 0
+			elif game.phase == game.CHAMBER:
+				plan = game.chamber.rounds(game)
+				step = 0
 			else:
 				present = false
 				tell("Тэр явлаа.",2.5)
@@ -347,6 +360,7 @@ func prompts(game, at: Vector2):
 	if pushing >= 0. or gate >= 0.: return
 	var second := false
 	match game.phase:
+		game.CHAMBER: game.chamber.prompts(game,at)
 		game.HOLDING:
 			if game.x >= game.to(1540.):
 				if present: game.prompt.show_at(at,"Хаалга түлхэх")

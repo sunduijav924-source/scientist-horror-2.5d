@@ -59,12 +59,12 @@ func key(code: Key):
 		hide()
 		closed.emit()
 	elif code in [KEY_UP, KEY_W]:
-		selected = posmod(selected-1, ENTRIES.size())
+		selected = posmod(selected-1, ENTRIES.size()+1)
 	elif code in [KEY_DOWN, KEY_S]:
-		selected = posmod(selected+1, ENTRIES.size())
+		selected = posmod(selected+1, ENTRIES.size()+1)
 	elif code in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		reading = selected
-		if not read.has(selected):
+		if selected < ENTRIES.size() and not read.has(selected):
 			read.append(selected)
 	queue_redraw()
 
@@ -107,10 +107,20 @@ func _draw():
 			draw_string(font,Vector2(left+4,y+20),"0%d" % (i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,12,
 				ACCENT if i == selected else DIM)
 			if read.has(i): draw_string(font,Vector2(left,y+20),"Уншсан",HORIZONTAL_ALIGNMENT_RIGHT,width-4,12,DIM)
-			draw_string(font,Vector2(left+4,y+46),"Файл гэмтсэн" if damaged else ENTRIES[i][0],
+			draw_string(font,Vector2(left+4,y+46),"Гэмтсэн файл" if damaged else ENTRIES[i][0],
 				HORIZONTAL_ALIGNMENT_LEFT,width-8,19,Color("8594a2") if damaged else TEXT)
 			y += 60
 		footer(area,"↑ ↓  Сонгох     E  Унших     Esc  Хаах")
+	elif reading == ENTRIES.size():
+		# It opens by itself later, in the lift (wakeup_first/lift.ogv).
+		draw_string(font,Vector2(left,y),"Гэмтсэн файл",HORIZONTAL_ALIGNMENT_LEFT,width,24,TEXT)
+		y += 42
+		draw_multiline_string(font,Vector2(left,y),"Энэ тэмдэглэл дэлбэрэлтэд гэмтжээ. Сэргээж байна.",HORIZONTAL_ALIGNMENT_LEFT,width,18,-1,DIM)
+		y += 82
+		draw_rect(Rect2(left,y,width,4),RULE)
+		draw_rect(Rect2(left,y,width*.38,4),ACCENT)
+		draw_string(font,Vector2(left,y+30),"38%",HORIZONTAL_ALIGNMENT_LEFT,width,16,ACCENT)
+		footer(area,"Esc  Буцах","04 / 04")
 	else:
 		draw_string(font,Vector2(left,y),ENTRIES[reading][0],HORIZONTAL_ALIGNMENT_LEFT,width,24,TEXT)
 		y += 42

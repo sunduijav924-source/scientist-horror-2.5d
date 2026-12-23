@@ -21,6 +21,9 @@ static func snapshot(game) -> Dictionary:
 		"photo": game.photo.solved,
 		"lower_open": game.lower.unlocked,
 		"tape": game.upper.tape,
+		"chrono": game.chrono.solved,
+		"cued": game.deck.cued,
+		"named": game.upper.named,
 		"upper_seen": game.upper.visited,
 		"papers": game.papers.seen.keys(),
 		"tried": game.route.tried,
@@ -87,12 +90,18 @@ static func apply(game, data: Dictionary):
 	if game.beats.form_read: game.beats.gap = Vector2.ZERO
 	game.lower.reset()
 	game.upper.reset()
+	game.chrono.reset()
+	game.deck.reset()
+	game.chamber.reset()
 	game.papers.reset()
 	game.tasks.reset()
 	if data.get("photo",false): game.photo.solved = true
 	game.lower.unlocked = bool(data.get("lower_open",false))
 	# Files from before the tape existed: whoever has seen Camera 03 had it.
 	game.upper.tape = bool(data.get("tape",game.gun_state != game.Gun.HIDDEN))
+	if bool(data.get("chrono",game.upper.tape)): game.chrono.finish()
+	game.deck.cued = bool(data.get("cued",game.gun_state != game.Gun.HIDDEN))
+	game.upper.named = bool(data.get("named",false))
 	game.upper.visited = bool(data.get("upper_seen",game.upper.tape))
 	for id in data.get("papers",[]): game.papers.seen[id] = true
 	game.map.reset()

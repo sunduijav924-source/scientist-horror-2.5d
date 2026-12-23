@@ -28,6 +28,7 @@ func _ready():
 	plan = {
 		game.ESCAPE: [2,58,110,104,"Ослын гарц",[],160], game.REST: [2,384,212,96,"Амралтын өрөө",[.42],260],
 		game.CANTEEN: [2,642,330,120,"Хоолны газар",[.17],400], game.OFFICE: [2,930,196,104,"Ажлын өрөө",[],250],
+		game.CHRONO: [2,930,410,96,"Цагийн өрөө",[],458], game.CHAMBER: [0,884,300,116,"Туршилтын камер",[],358],
 		game.CONTROL: [2,1206,356,112,"Хяналтын өрөө",[],420],
 		game.EXIT: [1,110,150,150,"Танхим",[],250], game.STAIRS: [1,392,380,74,"Шат",[],424],
 		game.WARD: [1,672,316,136,"Ажиглалтын тасаг",[],420], game.WORKSHOP: [1,985,506,108,"Багажийн өрөө",[],566],
@@ -35,16 +36,17 @@ func _ready():
 		game.MORGUE: [0,604,306,124,"Агуулах     Морг",[.4],384], game.VENT: [0,884,500,76,"Агааржуулалт",[],546],
 		game.LIFT: [0,1158,258,116,"Ачааны лифт",[.5],330]}
 	ways = {
-		2: [[278,160,332,160,332,350],[332,260,384,260],[600,260,622,260,622,400,642,400],[879,400,904,400,904,250,930,250],[1162,250,1184,250,1184,420,1206,420]],
+		2: [[278,160,332,160,332,350],[332,260,384,260],[600,260,622,260,622,400,642,400],[879,400,904,400,904,458,930,458],[1045,410,1045,300],[1162,250,1184,250,1184,420,1206,420]],
 		1: [[274,250,330,250,330,424,392,424],[617,420,672,420],[895,420,938,420,938,566,985,566],[500,380,500,290],[1205,566,1262,566]],
-		0: [[120,170,120,112],[295,240,318,240,318,384,340,384],[565,384,604,384],[849,384,866,384,866,546,884,546],[1118,546,1138,546,1138,330,1158,330]]}
+		0: [[120,170,120,112],[295,240,318,240,318,384,340,384],[565,384,604,384],[849,384,866,384,866,358,884,358],[1003,416,1003,500],[1118,546,1138,546,1138,330,1158,330]]}
 
 func reset(): visited = {1: {}, 2: {}}
 
 func width(phase: int) -> float:
 	var names := {game.EXIT: "", game.STAIRS: "stairs", game.WARD: "ward", game.WORKSHOP: "workshop", game.CONTROL: "control",
 		game.POWER: "power", game.HOLDING: "holding", game.MORGUE: "morgue", game.VENT: "vent", game.LIFT: "lift",
-		game.REST: "rest", game.CANTEEN: "canteen", game.OFFICE: "office", game.ESCAPE: "escape"}
+		game.REST: "rest", game.CANTEEN: "canteen", game.OFFICE: "office", game.ESCAPE: "escape",
+		game.CHRONO: "chrono", game.CHAMBER: "chamber"}
 	return (game.layout.DATA.data[names[phase]].width if names[phase] != "" else game.layout.SCREEN)*SCALE
 
 func enter(phase: int):
@@ -79,7 +81,9 @@ func target() -> Array:
 	if g.ending.taken: return [g.ESCAPE,.77,"ГАРЦ"]
 	if g.duel.finished(): return [g.EXIT,.67,"ЧУЛУУ"]
 	if g.gun_state != g.Gun.HIDDEN: return [g.EXIT,.5,"БУУ"]
+	if g.upper.tape and not g.deck.cued and g.phase == g.CONTROL: return [g.CONTROL,.36,"02:??"]
 	if g.upper.tape: return [g.CONTROL,.36,"КАМЕР"]
+	if g.upper.visited and been(g.CHRONO) and not g.chrono.solved: return [g.CHRONO,.55,"ЦАГ"]
 	if g.upper.visited: return [g.OFFICE,.54,"ХАЛЬС"] if been(g.OFFICE) else [g.CONTROL,.36,"КАМЕР"]
 	if g.phase == g.EXIT and not g.route.tried and not g.route.power and not g.recall.knows("order"): return [g.EXIT,.14,"БИЧИГ"]
 	if not g.route.tried and not g.route.power: return [g.STAIRS,.8,"АРХИВ"]

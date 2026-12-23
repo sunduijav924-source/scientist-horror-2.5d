@@ -13,8 +13,10 @@ const PICTURES := {
 	"morgue": preload("res://rooms/long/morgue.webp"), "vent": preload("res://rooms/long/vent.webp"),
 	"lift": preload("res://rooms/long/lift.webp"), "rest": preload("res://rooms/long/rest.webp"),
 	"canteen": preload("res://rooms/long/canteen.webp"), "office": preload("res://rooms/long/office.webp"),
+	"chrono": preload("res://rooms/long/chrono.webp"), "chamber": preload("res://rooms/long/chamber_after.webp"),
 	"escape": preload("res://rooms/long/escape.webp")}
 var name := ""
+var picture: Texture2D  # the painting on the wall now. One room has two.
 var width := SCREEN
 var floor_y := 742.
 var line := 742.
@@ -25,7 +27,8 @@ var cam := 0.
 func pick(game, phase: int):
 	var names := {game.STAIRS: "stairs", game.WARD: "ward", game.WORKSHOP: "workshop", game.CONTROL: "control",
 		game.POWER: "power", game.HOLDING: "holding", game.MORGUE: "morgue", game.VENT: "vent", game.LIFT: "lift",
-		game.REST: "rest", game.CANTEEN: "canteen", game.OFFICE: "office", game.ESCAPE: "escape"}
+		game.REST: "rest", game.CANTEEN: "canteen", game.OFFICE: "office", game.ESCAPE: "escape",
+		game.CHRONO: "chrono", game.CHAMBER: "chamber"}
 	name = names.get(phase,"")
 	cam = 0.
 	if name == "":
@@ -33,6 +36,7 @@ func pick(game, phase: int):
 		scale = 1.
 		spans = []
 		return
+	picture = PICTURES[name]
 	var room: Dictionary = DATA.data[name]
 	width = room.width
 	floor_y = room.floor
@@ -67,4 +71,4 @@ func follow(x: float, facing: int, delta: float):
 	cam = lerpf(cam,aim(x,facing),1.-exp(-3.6*delta))
 
 func paint(canvas: Node2D, offset := Vector2.ZERO):
-	canvas.draw_texture(PICTURES[name],offset)
+	canvas.draw_texture(picture,offset)

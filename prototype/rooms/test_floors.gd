@@ -222,7 +222,7 @@ func run():
 		press(KEY_S)
 		walk_to(1700.)
 		press(KEY_E)
-		assert(game.phase == game.VENT)
+		assert(game.phase == game.CHAMBER)
 	enter(game.MORGUE)
 	walk_to(1100.)
 	wait(3.,1)
@@ -271,8 +271,7 @@ func run():
 		press(KEY_E)
 		assert(game.papers.open == stop[1])
 		press(KEY_ESCAPE)
-	game.x = game.layout.width-150.
-	press(KEY_E)
+	check_chrono()
 	assert(game.phase == game.OFFICE)
 	game.x = game.layout.width-150.
 	press(KEY_E)
@@ -299,6 +298,7 @@ func run():
 	assert(game.tasks.history[1].size() >= 4)
 	game.set_room(game.CONTROL,game.ControlRoom.SCREEN.x)
 	press(KEY_E)
+	check_deck()
 	assert(game.recording)
 	game.close_recording()
 	game.gun_state = game.Gun.ON_FLOOR
@@ -307,16 +307,18 @@ func run():
 	press(KEY_E)
 	assert(game.phase == game.OFFICE and game.upper.dark(game))
 	check_dark_way()
+	check_name()
 	check_map()
 	check_recall()
 	check_ways_out()
 	check_bag()
 	check_doorways()
 	check_photo_kept()
+	check_chamber()
 	check_goal_texts()
 	game.queue_free()
 	await create_timer(.1).timeout
-	print("PASS: goals, letter, photo, arrival, bed, curtain, sticking door, crawler, tray, trolley, duct, lift, papers, safe, tape, save, map, memories, ways out, bag, sealed pages, warning, dark way back, photo kept")
+	print("PASS: goals, letter, photo, arrival, bed, curtain, sticking door, crawler, tray, trolley, duct, lift, papers, safe, tape, save, map, memories, ways out, bag, sealed pages, warning, dark way back, photo kept, clock room, tape deck, the name, test chamber")
 	quit()
 
 func check_map():
@@ -566,6 +568,9 @@ func through_canteen(careful: bool) -> bool:
 	## Careful: walk, stop when he is near, walk on when he has gone by.
 	game.x = game.to(200)
 	press(KEY_E)
+	assert(game.phase == game.CHRONO and game.upper.dark(game) and not game.encounter.visible)
+	game.x = 200.
+	press(KEY_E)
 	assert(game.phase == game.CANTEEN and game.encounter.visible)
 	assert(absf(game.encounter.center-game.x) > 900.)
 	for i in 6000:
@@ -596,6 +601,103 @@ func check_dark_way():
 	game.set_room(game.CANTEEN,9999)
 	assert(game.upper.dark(game) and not game.encounter.visible)
 	game.gun_state = game.Gun.ON_FLOOR
+
+func check_chrono():
+	game.x = game.layout.width-150.
+	press(KEY_E)
+	assert(game.phase == game.CHRONO and not game.chrono.solved)
+	game.x = game.layout.width-150.
+	press(KEY_E)
+	assert(game.phase == game.CHRONO)  # the lock holds
+	game.x = 1040.
+	press(KEY_E)
+	assert(game.chrono.open)
+	press(KEY_ESCAPE)
+	assert(not game.chrono.open and not game.pause.visible)
+	press(KEY_E)
+	# Left alone, or with one bob wrong, they never agree.
+	game.chrono.hung = [1,4,3]
+	wait(12.)
+	assert(not game.chrono.solved)
+	press(KEY_LEFT)
+	press(KEY_UP)
+	wait(8.)
+	assert(game.chrono.solved and not game.chrono.open)
+	var data = JSON.parse_string(JSON.stringify(game.SaveGame.snapshot(game)))
+	game.SaveGame.apply(game,data)
+	assert(game.chrono.solved and game.phase == game.CHRONO)
+	game.x = game.layout.width-150.
+	press(KEY_E)
+
+func check_deck():
+	assert(game.deck.open and not game.recording)
+	for wrong in [[2,1,2],[2,0,0],[1,5,9],[2,3,0]]:
+		game.deck.digits = [0]+wrong
+		press(KEY_E)
+		assert(game.deck.open and not game.deck.cued)
+	game.deck.slot = 0
+	for key in [KEY_0,KEY_2,KEY_0,KEY_5,KEY_E]: press(key)
+	assert(game.deck.cued and not game.deck.open)
+
+func check_chamber():
+	var c = game.chamber
+	game.reset()
+	game.intro = null
+	enter(game.CHAMBER,290.)
+	# The pit stops him from both sides, and only after the blast.
+	wait(9.,1)
+	assert(game.phase != game.CHAMBER or game.x <= c.GAP[0])
+	game.scare.stop()
+	enter(game.CHAMBER,832.)
+	press(KEY_E)
+	wait(1.5)
+	assert(c.past and not game.lower.present)
+	wait(9.,1)
+	assert(game.x == c.SHUTTER)
+	assert(game.phase == game.CHAMBER)
+	game.x = 2202.
+	press(KEY_E)
+	assert(not c.tuned)
+	c.holding = 7
+	press(KEY_E)
+	assert(c.burnt == [7] and c.holding == 0 and not c.tuned)
+	c.holding = 5
+	press(KEY_E)
+	press(KEY_E)
+	assert(c.tuned)
+	wait(1.5)
+	assert(not c.past and game.lower.present and game.phase == game.CHAMBER)
+	wait(6.,-1)
+	assert(game.phase == game.CAUGHT or game.x >= c.GAP[1])
+	# Standing still beside the first lamp, he is not felt. Running, he is.
+	enter(game.CHAMBER,832.)
+	wait(20.)
+	assert(game.phase == game.CHAMBER)
+	enter(game.CHAMBER,832.)
+	for i in 1500:
+		if game.phase == game.CAUGHT: break
+		game.advance(1 if i%240 < 120 else -1,1./60.)
+	assert(game.phase == game.CAUGHT and game.again())
+	game.scare.stop()
+	press(KEY_E)
+	assert(game.phase == game.CHAMBER and not c.past and not c.tuned)
+
+func check_name():
+	## Barsbold's promise, once.
+	game.set_room(game.CANTEEN,9999)
+	assert(game.encounter.visible and not game.upper.named)
+	game.papers.seen.erase("tea")
+	game.encounter.center = game.x-300.
+	assert(not game.upper.can_call(game))
+	game.papers.seen["tea"] = true
+	game.encounter.mode = game.encounter.CHASE
+	press(KEY_E)
+	assert(game.upper.named and game.upper.calm > 5.)
+	var stood: float = game.encounter.center
+	wait(5.)
+	assert(game.phase == game.CANTEEN and game.encounter.center == stood)
+	wait(1.5)
+	assert(game.upper.calm == 0. and not game.upper.can_call(game))
 
 func check_photo_kept():
 	game.reset()

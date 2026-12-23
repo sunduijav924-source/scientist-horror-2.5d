@@ -112,3 +112,17 @@ script = ExtResource("2")
 ink = Color(0.53,0.66,0.84,1)
 spread = 490.0
 slope = -0.25
+
+[node name="Chrono" type="Marker2D" parent="."]
+position = Vector2(660, 470)
+script = ExtResource("2")
+ink = Color(0.92,0.66,0.38,1)
+spread = 330.0
+slope = -0.2
+
+[node name="Chamber" type="Marker2D" parent="."]
+position = Vector2(1684, 146)
+script = ExtResource("2")
+ink = Color(0.62,0.72,0.92,1)
+spread = 460.0
+slope = -0.1

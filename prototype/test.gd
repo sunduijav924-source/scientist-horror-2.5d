@@ -451,7 +451,11 @@ func run():
 	assert(game.x == game.to(game.CHARGER_X))
 	press(KEY_ESCAPE)
 	assert(phone.visible and phone.reading == -1)
-	press(KEY_UP)
+	press(KEY_DOWN)
+	press(KEY_E)
+	assert(phone.reading == 3 and phone.read == [2])  # the damaged one does not count
+	press(KEY_ESCAPE)
+	press(KEY_DOWN)
 	press(KEY_UP)
 	press(KEY_UP)
 	assert(phone.selected == 2)
@@ -672,6 +676,8 @@ func run():
 	assert(game.near_monitor())
 	var at_monitor = game.x
 	press(KEY_E)
+	assert(game.deck.open and not game.recording)  # the reel first, see rooms/tape_deck.gd
+	for key in [KEY_0,KEY_2,KEY_0,KEY_5,KEY_E]: press(key)
 	assert(game.recording and not game.recording.visible)
 	game.advance(1,.2)
 	assert(game.monitor_zoom > 0 and game.monitor_zoom < 1 and game.x == at_monitor)
