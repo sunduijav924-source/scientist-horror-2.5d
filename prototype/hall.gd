@@ -62,6 +62,10 @@ const HOLD := preload("res://inventory/hold.png")
 const DRAW_TICKS := [17, 23, 27, 36, 41]
 enum Gun { HIDDEN, ON_FLOOR, COLLECTED, EQUIPPED }
 var entry := preload("res://hall_entry.gd").new()
+var lift_scene := preload("res://wakeup_first/lift.gd").new()
+var time_stairs := preload("res://time_stairs/crossing.gd").new()
+var panel := preload("res://power_panel/panel.gd").new()
+var photo := preload("res://photo17/photo.gd").new()
 var lower := preload("res://rooms/lower_floor.gd").new()
 var upper := preload("res://rooms/upper_floor.gd").new()
 var papers := preload("res://papers.gd").new()
@@ -85,11 +89,12 @@ var phone := preload("res://workshop/phone_view.gd").new()
 # Old computers in creature-free rooms (Claude). S saves by hand. Caught → E loads.
 const SaveGame = preload("res://save_game.gd")
 const TERMINALS := {EXIT: 184.0, WORKSHOP: 900.0}
-var save_path := "user://save.json"
+var save_path := SaveGame.PATH
 var save_exists := false
 # A file on disk may come from an earlier playthrough, even from №1's part. Being caught
 # only returns to a save made or continued in this one.
 var run_saved := false
+var saved_ready := false  # with everything done that the way down needs
 # R restarts instantly. It sits beside E, so players never get it by accident.
 @export var dev_keys := false
 var pause := preload("res://pause_view.gd").new()
@@ -120,6 +125,7 @@ var pulse := 0.0
 var hint := 0.0
 var font: Font
 var lighting := ShaderMaterial.new()
+var room_lights := preload("res://rooms/sources.tscn").instantiate()
 var audio := AudioStreamPlayer.new()
 var scare := preload("res://scare.gd").new()
 var layout := preload("res://rooms/layout.gd").new()
@@ -136,6 +142,9 @@ var door := preload("res://security_door.gd").new()
 var recording: Node2D
 
 func _ready():
+	add_child(room_lights)
+	material = ShaderMaterial.new()
+	material.shader = preload("res://rooms/game_paint.gdshader")
 	font = ThemeDB.fallback_font
 	var background := Sprite2D.new()
 	background.texture = ROOM
@@ -179,9 +188,16 @@ func _ready():
 	add_child(note)
 	add_child(phone)
 	add_child(scare)
+	scare.z_index = 1  # also over the time stairs
+	add_child(lift_scene)
+	add_child(time_stairs)
 	add_child(recall)
 	add_child(map)
 	add_child(pause)
+	add_child(panel)
+	panel.connected.connect(connect_upper_floor)
+	add_child(photo)
+	photo.completed.connect(lower.after_photo.bind(self))
 	phone.closed.connect(queue_redraw)
 	badge.dismissed.connect(queue_redraw)
 	badge.scanned.connect(scan_badge)
@@ -202,7 +218,13 @@ func tone(hz: float):
 	audio.play()
 
 func reset():
+	lift_scene.cancel()
+	time_stairs.hide()
+	panel.reset()
+	photo.solved = false
+	photo.reset()
 	scare.stop()
+	saved_ready = false
 	run_saved = false
 	pause.hide()
 	duel.time = -1.
@@ -287,7 +309,11 @@ func restart():
 	if character == 1:
 		begin_first(false)
 	else:
+		# Dying unsaved goes back to the beginning, but the torn photograph stays mended.
+		var solved: bool = photo.solved
 		reset()
+		photo.solved = solved
+		photo.reset()
 
 func near_terminal() -> bool:
 	return not intro and not charging and TERMINALS.has(phase) and absf(x-to(TERMINALS[phase])) < 110
@@ -299,6 +325,7 @@ func save_game() -> bool:
 		return false
 	save_exists = true
 	run_saved = true
+	saved_ready = phase == WORKSHOP and phone.done()
 	saved_flash = 2.
 	queue_redraw()
 	return true
@@ -309,14 +336,23 @@ func load_game() -> bool:
 		return false
 	SaveGame.apply(self, data)
 	run_saved = true
+	saved_ready = phase == WORKSHOP and phone.done()
 	queue_redraw()
 	return true
 
 func resume_or_restart():
+	if again():
+		SaveGame.apply(self,upper.retry)
+		return
 	if not run_saved or not load_game():
 		restart()
 
+func again() -> bool:
+	## Caught in the dark upstairs: try that room again, not the whole floor.
+	return phase == CAUGHT and not upper.retry.is_empty()
+
 func retry_text(key_name: String) -> String:
+	if again(): return key_name + "   Дахин оролдох"
 	return key_name + ("   Сүүлд хадгалсан цэгээс эхлэх" if run_saved else "   Эхнээс нь эхлэх")
 
 func reset_workshop():
@@ -442,6 +478,10 @@ func interact():
 	set_room(STAIRS,500)
 
 func set_room(next:int, spawn:float):
+	lift_scene.cancel()
+	time_stairs.hide()
+	panel.reset()
+	photo.reset()
 	subtitle.clear()
 	inventory.hide()
 	entered_at_distance = distance
@@ -451,7 +491,8 @@ func set_room(next:int, spawn:float):
 		layer.visible = phase == EXIT
 	encounter.unstage()
 	encounter.crawler = phase in [MORGUE,VENT,LIFT]
-	encounter.visible = phase in [STAIRS,WARD,HOLDING,MORGUE,VENT,LIFT]
+	encounter.visible = phase in [STAIRS,WARD,HOLDING,MORGUE,VENT,LIFT] or upper.haunted(self)
+	upper.retry = {}
 	papers.open = ""
 	upper.safe = false
 	encounter.clock = 0.  # time in this room, also drives the first caption
@@ -493,12 +534,13 @@ func slide():
 	## Move the world, and hold everything that belongs to the glass in place.
 	var cam: float = roundf(layout.cam)
 	position.x = -cam
-	for part in [ui,inventory,subtitle,tasks,badge,note,phone,scare,recall,map,pause,recording]:
+	for part in [ui,lift_scene,time_stairs,panel,photo,inventory,subtitle,tasks,badge,note,phone,scare,recall,map,pause,recording]:
 		if part: part.position.x = cam
 	for label in [prompt,throw_prompt,save_prompt]: label.view = cam
 	encounter.slide(cam)
 
 func catch_player():
+	lift_scene.cancel()
 	phase = CAUGHT
 	walking = false
 	subtitle.clear()
@@ -549,9 +591,7 @@ func passage_input(key:Key):
 			subtitle.clear()
 			beats.open_form()
 		elif absf(x-to(ControlRoom.DOOR_X)) < 110:
-			# Once he has seen it he goes straight down.
-			if gun_state == Gun.HIDDEN: set_room(OFFICE,1640)
-			else: set_room(STAIRS,1150)
+			set_room(OFFICE,1640)
 			facing = -1
 	elif phase == WARD and not glass.throwing():
 		if key == KEY_S and x <= to(360):
@@ -609,7 +649,7 @@ func draw_passage(feet:Vector2):
 		elif near_monitor():
 			prompt.show_at(at-Vector2(0,147),"Камер 03 үзэх" if upper.tape else "Хальсгүй байна","E" if upper.tape else "")
 		elif absf(x-to(ControlRoom.DOOR_X)) < 110:
-			prompt.show_at(at,"Ажлын өрөө" if gun_state == Gun.HIDDEN else "Шатаар доош")
+			prompt.show_at(at,"Ажлын өрөө")
 		if unfinished > 0.:
 			caption(65,"Бичлэг дуусаагүй. Дахин үз",25,PALE)
 		elif gun_state != Gun.HIDDEN and (hint > 0 or Input.is_physical_key_pressed(KEY_TAB)):
@@ -714,7 +754,18 @@ func close_recording():
 		recording = null
 		queue_redraw()
 
+func connect_upper_floor():
+	route.power = true
+	route.refused = 6.
+	queue_redraw()
+
 func _unhandled_key_input(event: InputEvent):
+	if panel.visible:
+		if event.pressed and not event.echo: panel.key(event.physical_keycode)
+		return
+	if photo.visible:
+		if event.pressed and not event.echo: photo.key(event.physical_keycode)
+		return
 	if scare.active(): return
 	if recording and not recording.visible and event.pressed and event.physical_keycode == KEY_ESCAPE:
 		close_recording()
@@ -724,11 +775,22 @@ func _unhandled_key_input(event: InputEvent):
 	if pause.visible:
 		pause.key(event.physical_keycode)
 		return
+	if phase == HOLDING and lower.entering_bed():
+		if event.physical_keycode == KEY_ESCAPE: pause.open()
+		return
 	if map.visible:
 		map.key(event.physical_keycode)
 		return
 	if recall.visible:
 		recall.key(event.physical_keycode)
+		return
+	if lift_scene.visible:
+		if event.physical_keycode == KEY_ESCAPE: pause.open()
+		elif event.physical_keycode == KEY_SPACE: lift_scene.finish()
+		return
+	if time_stairs.visible:
+		if event.physical_keycode == KEY_ESCAPE: pause.open()
+		else: time_stairs.key(event.physical_keycode)
 		return
 	if phase == FINALE:
 		if event.physical_keycode == KEY_ESCAPE:
@@ -813,8 +875,8 @@ func _unhandled_key_input(event: InputEvent):
 		KEY_E:
 			if near_pistol():
 				gun_state = Gun.COLLECTED
-				hint = 2.
 				prompt.hide()
+				time_stairs.open()
 				queue_redraw()
 				return
 			if ending.near_stone(self):
@@ -864,16 +926,24 @@ func _process(delta):
 	tasks.refresh(Input.is_physical_key_pressed(KEY_TAB))
 
 func advance(direction: int, delta: float):
-	if pause.visible or map.visible or recall.listing: return
+	if panel.visible:
+		panel.advance(delta)
+		return
+	if photo.visible or pause.visible or map.visible or recall.listing: return
 	if scare.active():
 		scare.advance(delta)
 		return
 	if recall.active():
 		recall.advance(delta)
 		return
+	if lift_scene.visible and lower.gate >= 1.4: return
+	if time_stairs.visible:
+		time_stairs.advance(delta)
+		return
 	subtitle.advance(delta)
 	tasks.advance(self,delta)
 	upper.wrong = maxf(0.,upper.wrong-delta)
+	upper.since += delta
 	if upper.wrong > 0.: queue_redraw()
 	if recording and not recording.visible:
 		monitor_zoom = minf(1., monitor_zoom + delta/ControlRoom.ZOOM_TIME)
@@ -930,6 +1000,10 @@ func advance(direction: int, delta: float):
 	var old := x
 	if door.state == door.APPROACH:
 		x = move_toward(x,door.STAND_X,SPEED*delta)
+	elif phase == HOLDING and lower.approaching_bed:
+		lower.approach_bed(self,delta)
+	elif phase == HOLDING and lower.entering_bed():
+		running = false
 	elif not hiding and not charging and not door.busy() and not glass.throwing() and lower.pushing < 0. and lower.gate < 0.:
 		x = lower.limit(self,x,clampf(x+direction*(RUN if running else SPEED)*delta,125,duel.STOP_X if duel.waiting(self) else layout.width-125.))
 	frame = 0
@@ -945,7 +1019,7 @@ func advance(direction: int, delta: float):
 	if lower.has(self,phase):
 		lower.advance(self,delta)
 		if phase == VENT and x >= to(1700.): set_room(LIFT,170)
-	if phase == WARD:
+	if phase == WARD or upper.haunted(self):
 		if encounter.advance(x,hiding,walking,delta,running):
 			catch_player()
 	elif phase in [STAIRS,CONTROL,ESCAPE,POWER,REST,CANTEEN,OFFICE,HOLDING,MORGUE,VENT,LIFT]:
@@ -1171,7 +1245,7 @@ func _draw():
 		if phase == WARD:
 			for i in ward_flasks:
 				draw_texture_rect(FLASK,layout.area(Rect2(Vector2(285-i*47,451),flask_rect().size)),false)
-	if not hiding and glass.state in [Glass.HELD, Glass.WINDUP]:
+	if not hiding and lower.bed_time < 0. and glass.state in [Glass.HELD, Glass.WINDUP]:
 		var grip: Vector2 = [Vector2(48,-168),Vector2(54,-161),Vector2(39,-143)][frame]
 		if glass.state == Glass.WINDUP or (walking and frame == 0):
 			grip = Vector2(11,-127)
@@ -1180,13 +1254,21 @@ func _draw():
 	var special: Array = lower.pose(self) if character == 2 and lower.has(self,phase) else []
 	if not special.is_empty():
 		sheet = special[0]
+		if sheet == lower.BED_SHEET: flip = facing # The bed rail is fixed in world space.
 		crop = special[1]
 		size = crop.size*float(special[2])
 		feet.y += special[3]
 		tint_now = special[4]
-	draw_set_transform(feet,0,Vector2(facing*flip,1))
-	draw_texture_rect_region(sheet,Rect2(Vector2(-size.x/2,-size.y),size),crop,tint_now)
-	draw_set_transform(Vector2.ZERO)
+	# Raised hiding poses have a different ground plane. Keep their authored
+	# darkness, as well as the original wake-up fade and cinematic tints.
+	var custom_pose := hiding or not special.is_empty()
+	var lit := not intro and (phase == EXIT or layout.name != "")
+	if lit:
+		room_lights.draw_actor(self,sheet,crop,size,feet,facing*flip,custom_pose)
+	if not lit or custom_pose:
+		draw_set_transform(feet,0,Vector2(facing*flip,1))
+		draw_texture_rect_region(sheet,Rect2(Vector2(-size.x/2,-size.y),size),crop,tint_now)
+		draw_set_transform(Vector2.ZERO)
 	if glass.state == Glass.FLIGHT:
 		draw_glass(glass.position_at(glass.time),glass.direction*glass.time*8.)
 	if phase == EXIT:

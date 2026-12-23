@@ -11,9 +11,14 @@ func open():
 	show()
 	queue_redraw()
 
+func pages() -> bool:
+	## In these moments the room does not listen to a page's keys, so an open one could
+	## never be closed: the ending, crawling under the bed, the lift, the time stairs.
+	return not (game.phase == game.FINALE or game.lower.entering_bed() or game.lower.gate >= 0.
+		or game.lift_scene.visible or game.time_stairs.visible)
+
 func key(code: Key):
-	# The ending has no pages to read, and an open one would stop its clock.
-	if game.phase == game.FINALE and code in [KEY_M,KEY_N]: return
+	if code in [KEY_M,KEY_N] and not pages(): return
 	match code:
 		KEY_ESCAPE, KEY_E:
 			hide()
@@ -34,6 +39,6 @@ func _draw():
 	game.write_on(self, 330, "Түр зогссон", 42, game.PALE)
 	game.write_on(self, 425, "Esc   Үргэлжлүүлэх", 27, game.AMBER)
 	game.write_on(self, 477, game.retry_text("L"), 27, game.AMBER)
-	if game.phase != game.FINALE: game.write_on(self, 581, "M   Газрын зураг          N   Ой санамж", 27, Color(game.PALE,.8))
+	if pages(): game.write_on(self, 581, "M   Газрын зураг          N   Ой санамж", 27, Color(game.PALE,.8))
 	game.write_on(self, 529, "Q   Тоглоомоос гарах", 27, game.AMBER)
 	game.write_on(self, 650, "Хадгалаагүй явц алдагдана", 20, Color(game.PALE,.6))

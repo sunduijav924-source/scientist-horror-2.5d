@@ -3,6 +3,7 @@ extends RefCounted
 ## saves only at a terminal in a room the creature never enters. Nothing saves on its
 ## own when rooms, puzzles or characters change. See scientist-art/GAMEPLAY.md.
 
+const PATH := "user://save.json"
 const VERSION := 1
 
 static func snapshot(game) -> Dictionary:
@@ -17,6 +18,7 @@ static func snapshot(game) -> Dictionary:
 		"duel_done": game.duel.finished(),
 		"stone": game.ending.taken,
 		"power": game.route.power,
+		"photo": game.photo.solved,
 		"lower_open": game.lower.unlocked,
 		"tape": game.upper.tape,
 		"upper_seen": game.upper.visited,
@@ -87,6 +89,7 @@ static func apply(game, data: Dictionary):
 	game.upper.reset()
 	game.papers.reset()
 	game.tasks.reset()
+	if data.get("photo",false): game.photo.solved = true
 	game.lower.unlocked = bool(data.get("lower_open",false))
 	# Files from before the tape existed: whoever has seen Camera 03 had it.
 	game.upper.tape = bool(data.get("tape",game.gun_state != game.Gun.HIDDEN))

@@ -28,9 +28,41 @@ func goal() -> String:
 
 func enter(room: int, at := 150.):
 	game.papers.reset()
-	game.lower.letter_done = false
 	game.lower.tag_done = false
 	game.set_room(room,at)
+
+func click(at:Vector2, down:bool):
+	var event := InputEventMouseButton.new()
+	event.position = at
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	root.push_input(event,true)
+
+func solve():
+	var p = game.photo
+	press(KEY_E)
+	assert(p.visible and not game.lower.present)
+	var start:float = game.x
+	wait(1.,1)
+	assert(game.x == start)
+	click(p.TRAY[1],true)
+	click(p.target(1),false)
+	assert(p.placed.size() == 2) # wrong rotation
+	for i in [1,2,3,5]:
+		click(p.TRAY[i],true)
+		assert(p.drag == i)
+		for j in (4-p.turns[i])%4: press(KEY_R)
+		click(p.target(i),false)
+		assert(i in p.placed)
+		if i == 1:
+			press(KEY_ESCAPE)
+			assert(not p.visible and not game.lower.present)
+			press(KEY_E)
+			assert(p.visible and i in p.placed)
+	assert(p.playing and p.movie.is_playing())
+	press(KEY_ESCAPE)
+	assert(not p.visible and game.lower.present and game.encounter.door_open == 1.)
+	assert(game.encounter.center == 2005. and not game.pause.visible)
 
 func lift(run: bool) -> bool:
 	enter(game.LIFT,170.)
@@ -39,7 +71,14 @@ func lift(run: bool) -> bool:
 	press(KEY_E)
 	for i in 600:
 		game.advance(0,1./60.)
-		if game.character == 1: return true
+		if game.lower.gate >= 1.4:
+			assert(game.lift_scene.visible and game.lift_scene.movie.is_playing())
+			press(KEY_ESCAPE)
+			assert(game.lift_scene.movie.paused)
+			press(KEY_ESCAPE)
+			assert(not game.lift_scene.movie.paused)
+			press(KEY_SPACE)
+			return game.character == 1 and not game.lift_scene.visible
 		if game.phase == game.CAUGHT: return false
 	return false
 
@@ -89,10 +128,29 @@ func run():
 	wait(1.)
 	press(KEY_ESCAPE)
 	assert(game.papers.open == "" and not game.pause.visible and game.lower.arriving < 0.)
-	walk_to(1330.)
-	assert(game.lower.arriving > 0.)  # walked there in time
+	walk_to(1700.)
+	press(KEY_E)
+	wait(4.)
+	assert(game.phase == game.HOLDING and not game.lower.present)
+	walk_to(560.)
+	solve()
 	press(KEY_S)
-	assert(game.hiding and absf(game.x-game.to(1330.)) < 1.)
+	assert(game.lower.approaching_bed and not game.hiding)
+	wait(2.,-1)
+	assert(game.lower.bed_time > 0. and not game.hiding)
+	assert(game.lower.pose(game)[0] == game.lower.BED_SHEET)
+	press(KEY_S)
+	press(KEY_G)
+	press(KEY_E)
+	assert(game.lower.entering_bed() and game.papers.open == "")
+	var at_bed:float = game.lower.bed_time
+	press(KEY_ESCAPE)
+	wait(.5)
+	assert(game.lower.bed_time == at_bed)
+	press(KEY_ESCAPE)
+	wait(2.5)
+	assert(game.hiding and game.x == game.lower.BED)
+	assert(game.encounter.center < 2005. and game.lower.bed_frame() == 92)
 	for i in 1500:
 		if game.lower.present and game.encounter.center < game.x-260.: break
 		game.advance(0,1./60.)
@@ -105,11 +163,19 @@ func run():
 	press(KEY_E)
 	wait(2.2)
 	assert(game.phase == game.MORGUE and game.encounter.crawler)
+	enter(game.HOLDING,560.)
+	game.lower.after_photo(game)
+	game.encounter.center = game.x+190.
+	press(KEY_S)
+	wait(1.)
+	assert(game.phase == game.CAUGHT and not game.hiding)
+	wait(3.)
 	# Not hiding is fatal in both rooms, however fast he goes.
 	for room in [game.HOLDING,game.MORGUE]:
 		for run in [false,true]:
 			for pause in [0.,1.,4.]:
 				enter(room)
+				if room == game.HOLDING: game.lower.after_photo(game)
 				wait(pause)
 				game.running = run
 				for i in 1800:
@@ -118,7 +184,8 @@ func run():
 					if game.phase != room: break
 				game.running = false
 				assert(game.phase == game.CAUGHT)
-	enter(game.HOLDING,1600.)
+	enter(game.HOLDING,560.)
+	game.lower.after_photo(game)
 	wait(20.)
 	assert(game.phase == game.CAUGHT)
 	wait(3.)
@@ -238,14 +305,18 @@ func run():
 	assert(goal() == "Танхимд буцаж, түүний бууг ол")
 	game.x = game.to(game.ControlRoom.DOOR_X)
 	press(KEY_E)
-	assert(game.phase == game.STAIRS)
+	assert(game.phase == game.OFFICE and game.upper.dark(game))
+	check_dark_way()
 	check_map()
 	check_recall()
 	check_ways_out()
 	check_bag()
+	check_doorways()
+	check_photo_kept()
+	check_goal_texts()
 	game.queue_free()
 	await create_timer(.1).timeout
-	print("PASS: goals, letter, curtain, sticking door, crawler, tray, trolley, duct, lift, papers, safe, tape, save, map, memories, ways out, bag")
+	print("PASS: goals, letter, photo, arrival, bed, curtain, sticking door, crawler, tray, trolley, duct, lift, papers, safe, tape, save, map, memories, ways out, bag, sealed pages, warning, dark way back, photo kept")
 	quit()
 
 func check_map():
@@ -420,8 +491,8 @@ func check_bag():
 	press(KEY_ESCAPE)
 	assert(game.papers.NAMES.size() == ids.size())
 	# In №17's room a flask turns him round and keeps him there.
-	enter(game.HOLDING)
-	walk_to(1330.)
+	enter(game.HOLDING,1330.)
+	game.lower.after_photo(game)
 	press(KEY_S)
 	for i in 1500:
 		if game.lower.present and game.encounter.center < game.x-260.: break
@@ -436,3 +507,131 @@ func check_bag():
 	game.begin_first()
 	assert(game.bag_flasks == 0)
 	game.reset()
+
+func check_doorways():
+	## Moments when a page could be opened and never closed again (mechanics tester, 2026-12-24).
+	game.reset()
+	game.intro = null
+	enter(game.HOLDING,560.)
+	game.lower.after_photo(game)
+	press(KEY_S)
+	wait(.5)
+	assert(game.lower.entering_bed())
+	for code in [KEY_M,KEY_N]:
+		press(KEY_ESCAPE)
+		press(code)
+		assert(game.pause.visible and not game.map.visible and not game.recall.visible)
+		press(KEY_ESCAPE)
+	assert(not game.pause.visible)
+	# He passes the bed. Only then can the curtain be reached, on foot.
+	for i in 1500:
+		if game.hiding and game.encounter.center < game.x-260.: break
+		game.advance(0,1./60.)
+	press(KEY_S)
+	walk_to(1330.)
+	press(KEY_S)
+	assert(game.hiding and game.phase == game.HOLDING and absf(game.x-game.to(1330.)) < 1.)
+	# The lift: seen in the room until the gate is shut, and no pages in between.
+	game.reset()
+	game.intro = null
+	enter(game.LIFT,1200.)
+	game.phone.read.assign([0,1,2])
+	press(KEY_E)
+	wait(.5)
+	assert(game.lower.gate > 0. and not game.lift_scene.visible)
+	press(KEY_ESCAPE)
+	press(KEY_N)
+	assert(game.pause.visible and not game.recall.visible)
+	press(KEY_ESCAPE)
+	wait(1.)
+	assert(game.lift_scene.visible)
+	press(KEY_SPACE)
+	assert(game.character == 1)
+	# The warning counts only a save that has the phone and its notes in it.
+	game.reset()
+	game.intro = null
+	game.x = game.TERMINALS[game.EXIT]
+	assert(game.save_game() and game.run_saved and not game.saved_ready)
+	for i in 3: game.phone.read.append(i)
+	game.charge_time = 9.
+	game.set_room(game.WORKSHOP,900.)
+	assert(game.save_game() and game.saved_ready)
+	assert(game.load_game() and game.saved_ready)
+	game.reset()
+	assert(not game.saved_ready)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
+
+
+func through_canteen(careful: bool) -> bool:
+	## Careful: walk, stop when he is near, walk on when he has gone by.
+	game.x = game.to(200)
+	press(KEY_E)
+	assert(game.phase == game.CANTEEN and game.encounter.visible)
+	assert(absf(game.encounter.center-game.x) > 900.)
+	for i in 6000:
+		var gap: float = game.encounter.center-game.x
+		var near: bool = absf(gap) < 300. and gap*game.encounter.heading < 0.
+		var dir := 0 if careful and (near or absf(gap) < 230.) else -1
+		game.advance(dir,1./60.)
+		if game.phase == game.CAUGHT: return false
+		if game.at_start():
+			print("canteen crossed in %.1f s" % (i/60.))
+			press(KEY_E)
+			return game.phase == game.REST
+	return false
+
+func check_dark_way():
+	## Camera 03 has been seen. №17 is in the canteen, and the lights are out.
+	assert(not through_canteen(false))
+	game.scare.stop()
+	assert(game.retry_text("E").contains("Дахин"))
+	press(KEY_E)
+	assert(game.phase == game.CANTEEN and game.gun_state == game.Gun.ON_FLOOR and game.upper.tape)
+	assert(game.x > game.layout.width*.5 and game.encounter.center < 600.)
+	game.set_room(game.OFFICE,300)
+	assert(through_canteen(true))
+	assert(game.upper.dark(game) and not game.encounter.visible and game.upper.retry.is_empty())
+	# Without the recording the room is dark but empty.
+	game.gun_state = game.Gun.HIDDEN
+	game.set_room(game.CANTEEN,9999)
+	assert(game.upper.dark(game) and not game.encounter.visible)
+	game.gun_state = game.Gun.ON_FLOOR
+
+func check_photo_kept():
+	game.reset()
+	game.intro = null
+	assert(not game.photo.solved and game.photo.placed.size() == 2)
+	enter(game.HOLDING,560.)
+	game.papers.seen["letter"] = true
+	solve()
+	assert(game.photo.solved)
+	# Dead without a save: everything starts over except the photograph.
+	game.catch_player()
+	game.scare.stop()
+	press(KEY_E)
+	assert(game.character == 2 and game.phase == game.EXIT and game.photo.solved)
+	game.intro = null
+	enter(game.HOLDING,560.)
+	press(KEY_E)
+	assert(game.photo.playing and game.papers.open == "")
+	press(KEY_ESCAPE)
+	assert(game.lower.present and game.papers.seen.has("letter"))
+	var data = JSON.parse_string(JSON.stringify(game.SaveGame.snapshot(game)))
+	game.reset()
+	assert(not game.photo.solved)
+	game.SaveGame.apply(game,data)
+	assert(game.photo.solved)
+	game.reset()
+
+func check_goal_texts():
+	## The bag shows the present goal, and every goal fits its panel there.
+	game.intro = null
+	assert(game.tasks.now(game)[0] == goal())
+	var face: Font = game.prompt.face
+	var source := FileAccess.get_file_as_string("res://tasks.gd")
+	var line := RegEx.create_from_string('\\["([^"]+)","([^"]+)"')
+	var found := line.search_all(source)
+	assert(found.size() > 20)
+	for one in found:
+		assert(face.get_string_size(one.get_string(1),HORIZONTAL_ALIGNMENT_LEFT,-1,24).x <= 450.,one.get_string(1))
+		assert(face.get_multiline_string_size(one.get_string(2),HORIZONTAL_ALIGNMENT_LEFT,450,18).y <= 46.,one.get_string(2))

@@ -234,6 +234,12 @@ func _draw():
 		game.HOLDING:"Байрлуулах өрөө",game.MORGUE:"Морг",game.VENT:"Агаарын хонгил",game.LIFT:"Ачааны лифт",
 		game.REST:"Амралтын өрөө",game.CANTEEN:"Хоолны газар",game.OFFICE:"Ажлын өрөө"}
 	label(Vector2(352,354),rooms.get(game.phase,""),22)
+	# What he is doing now, in the lettering of the prompts.
+	var goal: Array = game.tasks.now(game)
+	strip(Rect2(133,496,498,152),Color("101112c7"))
+	label(Vector2(160,532),"ДААЛГАВАР",18,MUTED,true)
+	draw_string(game.prompt.face,Vector2(160,572),goal[0],HORIZONTAL_ALIGNMENT_LEFT,450,24,game.prompt.TYPE)
+	draw_multiline_string(game.prompt.face,Vector2(160,604),goal[1],HORIZONTAL_ALIGNMENT_LEFT,450,18,2,MUTED)
 	strip(Rect2(993,30,823,60),Color("0e0f10d9"))
 	cap(Vector2(1017,67),"Q")
 	cap(Vector2(1752,67),"E")

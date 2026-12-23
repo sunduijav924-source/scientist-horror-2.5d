@@ -1,6 +1,7 @@
 extends Node2D
 ## What to do and why (Claude, 2026-12-23). The goal follows from the state of the story, so
-## it cannot fall out of step with it. Tab opens the list. A new goal shows itself briefly.
+## it cannot fall out of step with it. A new goal shows itself small at the top, in the grey
+## letters of the E prompts, and goes. The bag (I) keeps the present one, Tab the whole list.
 var history := {1: [], 2: []}
 var fresh := 0.
 var held := false
@@ -26,6 +27,10 @@ func current(g) -> Array:
 			if not g.charged(): return ["Утсаа цэнэглэ","Санамж тань утсанд бий."]
 			if not g.phone.done(): return ["Утсан дахь тэмдэглэлээ унш","Та яагаад энд ирснээ мэдэх ёстой."]
 			return ["Баруун хаалганы түгжээг тайл","Чулуу үлдвэл бүх зүйл давтагдана."]
+		if g.phase == g.HOLDING and not g.lower.present:
+			if g.photo.solved: return ["Эвлүүлсэн зургаа дахин хар","Зураг дэрэн доор хэвээр байна."]
+			if g.papers.seen.has("letter"): return ["Зургийг эвлүүл","Дэрэн доор урагдсан зураг байна."]
+			return ["Орны дэргэдэх захиаг унш","Энд хэн байсан юм бол?"]
 		if g.phase == g.LIFT: return ["Лифтээр зугт","Тэр ойртож байна."]
 		if g.phase == g.VENT: return ["Гүй","Тэр ойртож байна."]
 		return ["Танхимд буцах өөр зам ол","Чулуу үлдвэл бүх зүйл давтагдана."]
@@ -58,6 +63,11 @@ func advance(g, delta: float):
 	fresh = 4.5
 	queue_redraw()
 
+func now(g) -> Array:
+	## The goal and its reason, for the bag.
+	var list: Array = history[g.character]
+	return current(g) if list.is_empty() else list.back()
+
 func refresh(show_list: bool):
 	if show_list != held or fresh > 0.:
 		held = show_list
@@ -66,12 +76,12 @@ func refresh(show_list: bool):
 func _draw():
 	var g = get_parent()
 	var list: Array = history[g.character]
-	if list.is_empty(): return
-	var font := ThemeDB.fallback_font
+	if list.is_empty() or g.time_stairs.visible: return
+	var font: Font = g.prompt.face
 	if held:
 		var from := maxi(0,list.size()-7)
 		var tall := 148.+(list.size()-from)*40.
-		draw_rect(Rect2(44,112,650,tall),Color("080a12e6"))
+		draw_rect(Rect2(44,112,740,tall),Color("080a12e6"))
 		draw_rect(Rect2(44,112,4,tall),Color("d9a765"))
 		draw_string(font,Vector2(76,152),"ДААЛГАВАР",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("aaa69e"))
 		for i in range(from,list.size()):
@@ -79,13 +89,10 @@ func _draw():
 			var y := 194.+(i-from)*40.
 			if last: draw_circle(Vector2(84,y-8),5.,Color("ffcd86"))
 			else: draw_polyline(PackedVector2Array([Vector2(77,y-8),Vector2(82,y-3),Vector2(91,y-15)]),Color("6f8a78"),2.5,true)
-			draw_string(font,Vector2(106,y),list[i][0],HORIZONTAL_ALIGNMENT_LEFT,560,24 if last else 21,Color("e0e9f4") if last else Color("e0e9f470"))
-		draw_string(font,Vector2(106,194+(list.size()-from)*40-6),list.back()[1],HORIZONTAL_ALIGNMENT_LEFT,570,18,Color("c9b48e"))
+			draw_string(font,Vector2(106,y),list[i][0],HORIZONTAL_ALIGNMENT_LEFT,560,24 if last else 21,g.prompt.TYPE if last else Color(g.prompt.TYPE,.45))
+		draw_string(font,Vector2(106,194+(list.size()-from)*40-6),list.back()[1],HORIZONTAL_ALIGNMENT_LEFT,665,18,Color("aaa69e"))
 		draw_string(font,Vector2(76,112+tall-18),"M   Газрын зураг       N   Ой санамж       I   Эд зүйлс",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("aaa69e"))
 	elif fresh > 0.:
 		var alpha := smoothstep(0.,.7,fresh)*(1.-smoothstep(4.,4.5,fresh))
-		draw_line(Vector2(50,118),Vector2(50,178),Color("ffcd86",alpha),3.)
-		draw_string_outline(font,Vector2(70,143),list.back()[0],HORIZONTAL_ALIGNMENT_LEFT,-1,25,7,Color(.02,.025,.04,.8*alpha))
-		draw_string(font,Vector2(70,143),list.back()[0],HORIZONTAL_ALIGNMENT_LEFT,-1,25,Color("e0e9f4",alpha))
-		draw_string_outline(font,Vector2(70,173),list.back()[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18,6,Color(.02,.025,.04,.8*alpha))
-		draw_string(font,Vector2(70,173),list.back()[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("c9b48e",alpha))
+		draw_string_outline(font,Vector2(0,32),list.back()[0],HORIZONTAL_ALIGNMENT_CENTER,1860,22,5,Color("070910",.8*alpha))
+		draw_string(font,Vector2(0,32),list.back()[0],HORIZONTAL_ALIGNMENT_CENTER,1860,22,Color(g.prompt.TYPE,.93*alpha))

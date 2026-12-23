@@ -108,8 +108,7 @@ func input(game, key: Key) -> bool:
 			return true
 		game.POWER:
 			if use and absf(game.x-game.to(LEVER_X)) <= 110. and not power:
-				power = true
-				refused = 6.
+				game.panel.open()
 			elif use and near_log(game): game.papers.read("log")
 			elif use and game.x <= game.to(POWER_DOOR+110.):
 				game.set_room(game.WORKSHOP,1640)
@@ -160,7 +159,7 @@ func prompts(game, at: Vector2):
 			elif game.x >= game.to(game.LOCK_X): game.prompt.show_at(at,"Цаашаа")
 			if fresh or tab: game.caption(65,"Багажийн өрөө     ·     Баруун хаалга онгорхой байна" if not power else "Багажийн өрөө",25,game.PALE)
 		game.POWER:
-			if absf(game.x-game.to(LEVER_X)) <= 110. and not power: game.prompt.show_at(at,"Тэжээл шилжүүлэх")
+			if absf(game.x-game.to(LEVER_X)) <= 110. and not power: game.prompt.show_at(at,"Самбар нээх")
 			elif near_log(game): game.show_item_hint(LOG,"Бүртгэл унших")
 			elif game.x <= game.to(POWER_DOOR+110.): game.prompt.show_at(at,"Буцах")
 			if refused > 0. and power: game.caption(65,"Дээд давхарт тэжээл очлоо. Тасгийн гэрэл унтарлаа",25,game.PALE)
@@ -186,9 +185,9 @@ func ring(game, at: Vector2, t: float, size: float, color: Color):
 func paint_noise(game, feet: Vector2):
 	# Sound drawn as the flask already draws it, until there is audio.
 	if crunch > 0. and game.phase == game.WARD: ring(game, feet, 1.1-crunch, 150., Color(.76,.88,.98,.6))
-	if dark(game) and game.phase == game.WARD:
+	if (dark(game) and game.phase == game.WARD) or game.upper.haunted(game):
 		var beat := fposmod(game.encounter.cycle/PI,1.)
-		if game.encounter.pace > 5.: ring(game, Vector2(game.encounter.center,game.encounter.GROUND), beat, 74., Color(.95,.62,.5,.55))
+		if game.encounter.pace > 5.: ring(game, Vector2(game.encounter.center,game.room_floor), beat, 74., Color(.95,.62,.5,.55))
 
 func paint_dark(game):
 	## Only outlines remain. The door lamp and the creature's wristband still catch light.
@@ -200,7 +199,7 @@ func paint_dark(game):
 
 func paint_lamps(game):
 	for i in 2:
-		var on: bool = [power,has_card(game)][i]
+		var on: bool = [power and not game.upper.tape,has_card(game)][i]
 		var at: Vector2 = game.layout.spot(LAMPS)+Vector2(i*62,0)
 		game.draw_rect(Rect2(at-Vector2(22,17),Vector2(44,34)),Color("0a0c13"))
 		game.draw_rect(Rect2(at-Vector2(20,15),Vector2(40,30)),Color("20273a"),false,2.)

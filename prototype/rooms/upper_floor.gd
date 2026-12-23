@@ -1,7 +1,10 @@
 extends RefCounted
-## The upper floor (Claude, 2026-12-23). No creature comes here. №1 walks through the rooms
+## The upper floor (Claude, 2026-12-23). №1 walks through the rooms
 ## his team lived in, so that Camera 03 shows people he knows. The tape is in a safe whose
 ## code everybody on the team knew by heart.
+## Taking the tape out trips the lights. Once Camera 03 has been seen, №17 is in the canteen on
+## the way back. The rule is the one learned in the dark ward: a man who stands still is only
+## wall, so he has to be let past (Claude, 2026-12-24).
 const CODE := [0,1,1,8]
 var visited := false
 var tape := false
@@ -9,6 +12,8 @@ var safe := false
 var digits := [0,0,0,0]
 var slot := 0
 var wrong := 0.
+var since := 99.  # seconds since the lights went
+var retry := {}   # the canteen as he entered it, for being caught there
 
 func reset():
 	visited = false
@@ -17,15 +22,51 @@ func reset():
 	digits = [0,0,0,0]
 	slot = 0
 	wrong = 0.
+	since = 99.
+	retry = {}
 
 func has(game, phase: int) -> bool:
 	return phase in [game.REST,game.CANTEEN,game.OFFICE]
 
-func enter(_game, _phase: int):
+func dark(game) -> bool:
+	return tape and game.character == 1 and has(game,game.phase)
+
+func haunted(game) -> bool:
+	return dark(game) and game.phase == game.CANTEEN and game.gun_state != game.Gun.HIDDEN
+
+func enter(game, _phase: int):
 	visited = true
+	if not haunted(game): return
+	# From the far end towards the door he came in by. Both ends leave room to get through.
+	var m = game.encounter
+	var right: bool = game.x > game.layout.width*.5
+	m.dark = true
+	m.low = 480.
+	m.high = game.layout.width-560.
+	m.mode = m.PATROL
+	m.place(m.low if right else m.high)
+	m.target = m.high if right else m.low
+	m.heading = 1. if right else -1.
+	m.turn = 1. if right else 0.
+	m.wait = 0.
+	retry = game.SaveGame.snapshot(game)
+
+func paint_dark(game):
+	# One flicker, then only the small battery lamp by the way out.
+	var out := smoothstep(.35,.45,since)-.7*(smoothstep(.55,.6,since)-smoothstep(.75,.9,since))
+	for i in 3: game.draw_rect(game.layout.view(),Color(.008,.012,.03,.37*out))
+	var lamp := Vector2(92,330)
+	game.draw_rect(Rect2(lamp-Vector2(17,8),Vector2(34,16)),Color("0a0c13"))
+	for i in range(12,0,-1): game.draw_circle(lamp,i*11.,Color(.85,.2,.16,.014*out))
+	game.draw_circle(lamp,4.,Color("d0443a"))
+	if game.encounter.visible:
+		var creature := Vector2(game.encounter.center,game.room_floor)
+		for i in range(9,0,-1): game.draw_circle(creature+Vector2(0,-150),i*19.,Color(.36,.43,.62,.016))
 
 func paint_room(game):
-	game.layout.paint(game)
+	# With №17 in the room the picture is drawn behind him, by encounter.gd.
+	if not game.encounter.visible: game.layout.paint(game)
+	if dark(game): paint_dark(game)
 	if game.phase == game.OFFICE:
 		# The lamp of the safe under the desk.
 		var at: Vector2 = game.layout.spot(Vector2(854,614))
@@ -62,6 +103,8 @@ func go(game, room: int, at: float, face: int):
 
 func prompts(game, at: Vector2):
 	var x: float = game.x
+	if haunted(game) and (game.encounter.clock < 5. or Input.is_physical_key_pressed(KEY_TAB)):
+		game.caption(65,"Тэр энд байна. Ойртоход нь хөдөлгөөнгүй зогс",25,game.PALE)
 	match game.phase:
 		game.REST:
 			if x <= game.to(200.): game.prompt.show_at(at,"Шат руу")
@@ -90,7 +133,8 @@ func key(game, code: Key):
 			if digits == CODE:
 				tape = true
 				safe = false
-				game.subtitle.say("Камер 03.",3.)
+				since = 0.
+				game.subtitle.say("Камер 03. Гэрэл унтарчихлаа.",4.)
 			else: wrong = 1.
 		_:
 			if code >= KEY_0 and code <= KEY_9:

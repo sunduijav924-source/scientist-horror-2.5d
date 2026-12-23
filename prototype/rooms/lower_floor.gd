@@ -10,9 +10,14 @@ const HEAR := 220.
 const HEAR_RUN := 640.
 const FEEL := 470.  # the crawler, through the floor
 const FEEL_RUN := 1100.
+const GATE_TIME := 1.4
 const PUSH_TIME := 1.4
-const HOMECOMING := 1500.  # past here in the long room he is heard at the far door
-const WARNING := 3.2  # enough to walk to the curtain, not to reach the door and be gone
+const BED := 510.
+const BED_SHEET := preload("res://photo17/bed.png")
+const BED_X := preload("res://photo17/bed_x.json")
+const BED_FPS := 30.
+var approaching_bed := false
+var bed_time := -1.
 const TOO_LATE := 300.  # hiding from him closer than this only shows him where
 const GRAB := 170.  # the crawler, the same
 const HUNT := 335.
@@ -20,7 +25,6 @@ const DUCTS := [760.,1240.]  # and one more in the added stretch between them
 const CABINET := Vector2(716,590)  # the medicine store, in the long room's own coordinates
 const GATE := Rect2(945,150,681,580)
 var unlocked := false
-var letter_done := false
 var tag_done := false
 var hiding_at := 0.  # 0 is in the open
 var plan: Array = []  # [x, speed, pause]
@@ -33,18 +37,18 @@ var present := false
 var pushing := -1.
 var duck := 0.
 var gate := -1.
-var stay := 0.
 var lure_at := -1.  # where a flask broke
 var notice := ""
 var notice_time := 0.
 
 func reset():
 	unlocked = false
-	letter_done = false
 	tag_done = false
 	leave()
 
 func leave():
+	approaching_bed = false
+	bed_time = -1.
 	hiding_at = 0.
 	plan = []
 	step = 0
@@ -56,7 +60,6 @@ func leave():
 	pushing = -1.
 	duck = 0.
 	gate = -1.
-	stay = 0.
 	lure_at = -1.
 	notice_time = 0.
 
@@ -81,17 +84,22 @@ func lure(game, at: float):
 	rest = 0.
 	lure_at = clampf(at,125.,game.layout.width-125.)
 
-func arrive(game):
-	if present or arriving >= 0.: return
-	arriving = WARNING if game.phase == game.HOLDING else .5
-	tell("Хаалганы цаана хэн нэгэн байна. Нуугд!" if game.phase == game.HOLDING else "Хэн нэгэн ирж байна. Нуугд!",3.6)
+func after_photo(game):
+	if game.phase != game.HOLDING or present: return
+	come(game,2005.)
+	game.encounter.turn = 0.
+	game.encounter.heading = -1.
+	game.encounter.door_open = 1.
+	rest = 1.5
+	tell("Орны доор нуугд!   [S]",4.)
+	game.queue_redraw()
 
 func beams(game) -> Array:
 	return [game.to(DUCTS[0]),1250.,game.to(DUCTS[1])]
 
 func spots(game) -> Array:
 	match game.phase:
-		game.HOLDING: return [game.to(1330.)]
+		game.HOLDING: return [BED,game.to(1330.)] if present else []
 		game.MORGUE: return [game.to(790.),game.to(1450.)]
 	return []
 
@@ -100,8 +108,35 @@ func in_tray(game) -> bool:
 
 func spot_near(game) -> float:
 	for at in spots(game):
+		if at == BED and game.phase == game.HOLDING and near_bed(game): return at
 		if absf(game.x-at) <= 120.: return at
 	return 0.
+
+func near_bed(game) -> bool:
+	return game.x >= game.to(330.) and game.x <= game.to(760.)
+
+func entering_bed() -> bool:
+	return approaching_bed or bed_time >= 0.
+
+func bed_frame() -> int:
+	return floori(bed_time*BED_FPS) if bed_time >= 0. else BED_X.data.size()-1
+
+func approach_bed(game, delta:float):
+	game.running = false
+	game.x = move_toward(game.x,BED_X.data[0],game.SPEED*delta)
+	if game.x == BED_X.data[0]:
+		approaching_bed = false
+		bed_time = 0.
+
+func slide_under(game, delta:float):
+	game.walking = false
+	game.facing = 1
+	bed_time += delta
+	if bed_time >= BED_X.data.size()/BED_FPS:
+		bed_time = -1.
+		hiding_at = BED
+		game.hiding = true
+	game.x = BED_X.data[bed_frame()]
 
 func input(game, key: Key) -> bool:
 	if game.character != 2: return false
@@ -121,6 +156,11 @@ func input(game, key: Key) -> bool:
 			hiding_at = 0.
 			game.hiding = false
 		elif spot_near(game) > 0.:
+			if game.phase == game.HOLDING and spot_near(game) == BED:
+				if not game.glass.throwing():
+					notice_time = 0.
+					approaching_bed = true
+				return true
 			hiding_at = spot_near(game)
 			game.x = hiding_at
 			game.hiding = true
@@ -131,9 +171,18 @@ func input(game, key: Key) -> bool:
 	match game.phase:
 		game.HOLDING:
 			if game.x >= game.to(1540.):
-				if arriving < 0.: pushing = 0.
-			elif game.x >= game.to(330.) and game.x <= game.to(760.):
-				game.papers.read("letter")
+				if present: pushing = 0.
+				else: tell("Орны дэргэдэх зургийг шалга.")
+			elif near_bed(game):
+				if present: return true
+				if game.photo.solved and not game.papers.seen.has("letter"):
+					# Read before he died. It is not asked of the player twice.
+					game.papers.seen["letter"] = true
+				if game.papers.seen.has("letter"):
+					game.walking = false
+					game.frame = 0
+					game.photo.open()
+				else: game.papers.read("letter")
 		game.MORGUE:
 			if game.at_end(): game.set_room(game.VENT,150)
 			elif absf(game.x-game.to(790.)) <= 130.: game.papers.read("tag")
@@ -141,6 +190,7 @@ func input(game, key: Key) -> bool:
 		game.LIFT:
 			if game.x >= game.to(1010.) and game.x <= game.to(1580.):
 				gate = 0.
+				game.subtitle.clear()
 				game.walking = false
 				game.frame = 0
 	return true
@@ -160,21 +210,22 @@ func advance(game, delta: float):
 	duck = maxf(0.,duck-delta)
 	if not has(game,game.phase): return
 	var m = game.encounter
-	if game.phase == game.HOLDING and not letter_done and game.x > HOMECOMING:
-		letter_done = true
-		arrive(game)
+	if bed_time >= 0.: slide_under(game,delta)
 	if game.phase == game.MORGUE and not tag_done and (game.papers.seen.has("tag") or game.x > game.to(940.)):
 		tag_done = true
-		arrive(game)
+		arriving = .5
+		tell("Хэн нэгэн ирж байна. Нуугд!",3.6)
 	if game.phase == game.VENT and not present and game.x > game.to(420.): come(game,-60.)
 	if arriving >= 0.:
 		arriving -= delta
-		# Both come in by the way out, so neither room can simply be crossed.
-		if game.phase == game.HOLDING: m.door_open = smoothstep(.7,0.,arriving)
-		if arriving < 0.: come(game,{game.MORGUE: game.layout.width+160., game.HOLDING: game.to(1650.)}.get(game.phase,-140.))
+		if arriving < 0.: come(game,game.layout.width+160. if game.phase == game.MORGUE else -140.)
 	m.in_front(game.phase == game.HOLDING and hiding_at > 0.)
 	if pushing >= 0.: push(game,delta)
-	if gate >= 0. and close_gate(game,delta): return
+	# Vulnerable until the gate locks, so the room stays in view till then.
+	# The movie takes over from the shut gate and owns the handoff.
+	if gate >= 0.:
+		gate += delta
+		if gate >= GATE_TIME and game.phase == game.LIFT and not game.lift_scene.visible: game.lift_scene.start(GATE_TIME)
 	if m.door_open > 0. and present and m.center < game.to(1400.): m.door_open = maxf(0.,m.door_open-delta*1.5)
 	if not present:
 		m.idle(delta)
@@ -182,7 +233,7 @@ func advance(game, delta: float):
 	sense(game,delta)
 	move(game,delta)
 	var gap: float = absf(game.x-m.center)
-	if gate >= 1.4: return
+	if gate >= GATE_TIME: return
 	if not hidden(game) and gap < 75.: game.catch_player()
 
 func come(game, at: float):
@@ -194,8 +245,7 @@ func come(game, at: float):
 	match game.phase:
 		# He goes to his own bed first, and stands there.
 		game.HOLDING:
-			plan = [[game.to(560.),165.,3.]]
-			tell("Тэр гарах хаалгаар орж ирлээ. Өнгөртөл нь нуугд!",4.)
+			plan = [[182.,165.,3.]]
 		game.MORGUE:
 			plan = [[game.to(1380.),260.,1.4],[game.to(850.),190.,2.4],[-320.,300.,0.]]
 			tell("Гарах замаас ирж байна. Тэр алхааг шалаар мэдэрдэг. Шалнаас дээш гар!",5.)
@@ -209,17 +259,6 @@ func push(game, delta: float):
 	if pushing >= PUSH_TIME:
 		pushing = -1.
 		game.set_room(game.MORGUE,150)
-
-func close_gate(game, delta: float) -> bool:
-	gate += delta
-	if gate >= 1.4 and stay == 0.:
-		stay = .01
-		game.subtitle.say("Уучлаарай.",3.4)
-	if stay > 0.: stay += delta
-	if stay >= 5.4:
-		game.begin_first()
-		return true
-	return false
 
 func sense(game, delta: float):
 	var m = game.encounter
@@ -264,7 +303,7 @@ func move(game, delta: float):
 		return
 	if hunting:
 		var goal: float = game.x
-		if gate >= 1.4: goal = minf(goal-130.,game.to(850.))
+		if gate >= GATE_TIME: goal = minf(goal-130.,game.to(850.))
 		if hidden(game): goal = m.center
 		m.glide(goal,HUNT if game.phase in [game.VENT,game.LIFT] else 420.,delta)
 		return
@@ -286,17 +325,18 @@ func move(game, delta: float):
 		step += 1
 		if step >= plan.size():
 			if game.phase == game.HOLDING:
-				plan = [[game.to(1600.),170.,1.2],[game.to(560.),170.,2.4]]
+				plan = [[game.to(1600.),170.,1.2],[182.,170.,2.4]]
 				step = 0
 			else:
 				present = false
 				tell("Тэр явлаа.",2.5)
 
 func prompts(game, at: Vector2):
+	if entering_bed(): return
 	if game.phase == game.POWER:
 		if game.at_end(): game.prompt.show_at(at,"Цаашаа")
 		elif game.x <= game.to(346.): game.prompt.show_at(at,"Буцах")
-		if not game.run_saved: game.caption(65,"Цааш аюултай. Багажийн өрөөний компьютерт явцаа хадгал",25,game.PALE)
+		if not game.saved_ready: game.caption(65,"Цааш аюултай. Багажийн өрөөний компьютерт явцаа хадгал",25,game.PALE)
 		return
 	if notice_time > 0.: game.caption(65,notice,26,game.PALE)
 	if hiding_at > 0.:
@@ -309,8 +349,10 @@ func prompts(game, at: Vector2):
 	match game.phase:
 		game.HOLDING:
 			if game.x >= game.to(1540.):
-				if arriving < 0.: game.prompt.show_at(at,"Хаалга түлхэх")
-			elif game.x >= game.to(330.) and game.x <= game.to(760.): game.show_item_hint(game.layout.spot(Vector2(545,560)),"Захиа унших")
+				if present: game.prompt.show_at(at,"Хаалга түлхэх")
+				elif notice_time <= 0.: game.caption(65,"Орны дэргэдэх зургийг шалга",25,game.PALE)
+			elif near_bed(game) and not present:
+				game.show_item_hint(Vector2(344,580),"Зураг харах" if game.photo.solved else "Зураг эвлүүлэх" if game.papers.seen.has("letter") else "Захиа унших")
 		game.MORGUE:
 			if game.at_end(): game.prompt.show_at(at,"Цаашаа")
 			elif absf(game.x-game.to(790.)) <= 130.:
@@ -333,6 +375,9 @@ func prompts(game, at: Vector2):
 
 func pose(game) -> Array:
 	## Sheet, crop, scale, lift from the floor, tint, or empty for the ordinary figure.
+	if game.phase == game.HOLDING and (bed_time >= 0. or hiding_at == BED):
+		var i := bed_frame()
+		return [BED_SHEET,Rect2(i%8*480,floori(i/8.)*336,480,336),1.,3.,Color.WHITE]
 	if hiding_at > 0.:
 		if in_tray(game): return [Stand.SHEET,Stand.POSES[3][1],.36,-44.,Color("3d4359")]
 		if game.phase == game.MORGUE: return [Stand.SHEET,Stand.POSES[3][1],.42,-134.,Color("8996b4")]
@@ -348,7 +393,7 @@ func near_beam(game) -> bool:
 
 func paint_over(game):
 	## What stands in front of him.
-	if game.phase == game.HOLDING and hiding_at > 0.:
+	if game.phase == game.HOLDING and hiding_at > 0. and hiding_at != BED:
 		var cloth: Rect2 = game.layout.area(Rect2(1160,215,342,585))
 		game.draw_texture_rect_region(game.layout.PICTURES.holding,cloth,cloth)
 	if in_tray(game) and present:
@@ -361,7 +406,7 @@ func paint_over(game):
 			game.draw_line(Vector2(at+30,440),Vector2(at+38,104),Color("141a29"),14.)
 			game.draw_line(Vector2(at-40,520),Vector2(at-52,560),Color("10131d"),7.)
 	if game.phase == game.LIFT and gate >= 0.:
-		var shut := smoothstep(0.,1.4,gate)
+		var shut := smoothstep(0.,GATE_TIME,gate)
 		var frame: Rect2 = game.layout.area(GATE)
 		var step_x := (frame.size.x-32.)/12.
 		for i in 13:
@@ -369,8 +414,6 @@ func paint_over(game):
 			game.draw_line(Vector2(bar,frame.position.y+14.),Vector2(bar,frame.end.y),Color("2c2026"),6.)
 			if i > 0:
 				for k in 4: game.draw_line(Vector2(bar-step_x*shut,frame.position.y+28.+k*98.),Vector2(bar,frame.position.y+105.+k*98.),Color("241a20"),3.)
-	if stay > 2.6:
-		game.draw_rect(game.layout.view(),Color(0,0,0,smoothstep(2.6,5.,stay)))
 	if pushing >= 0.:
 		var c: Vector2 = game.layout.spot(Vector2(1660,430))
 		game.draw_arc(c,24.,-PI*.5,-PI*.5+TAU*pushing/PUSH_TIME,32,game.AMBER,4.,true)

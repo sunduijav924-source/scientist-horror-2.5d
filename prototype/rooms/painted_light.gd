@@ -1,5 +1,5 @@
 extends Marker2D
-## Position in the 930x423 painted room, with a separate pool on the floor.
+## Position in the source painting, with a separate pool on the floor.
 @export var ink := Color("ffca7b")
 @export var spread := 205.
 @export var slope := 0.
