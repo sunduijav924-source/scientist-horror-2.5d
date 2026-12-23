@@ -103,7 +103,7 @@ func paint_room(game):
 		swing(game,pivot,i,206. if i == 0 else 142.+15.*hung[i-1],64. if i == 0 else 56.,.8)
 	if solved:
 		for k in range(7,0,-1): game.draw_rect(BOARD.grow(k*7.),Color(.9,.6,.25,.012))
-		game.draw_string(game.font,BOARD.position+Vector2(0,48),"−00:07",HORIZONTAL_ALIGNMENT_CENTER,BOARD.size.x,40,BRASS)
+		game.draw_string(game.prompt.face,BOARD.position+Vector2(0,48),"−00:07",HORIZONTAL_ALIGNMENT_CENTER,BOARD.size.x,40,BRASS)
 	var lamp := Vector2(2510,322)
 	var tint := Color("5fd08a") if solved else Color("d9463c")
 	for k in range(7,0,-1): game.draw_circle(lamp,k*6.,Color(tint,.03))

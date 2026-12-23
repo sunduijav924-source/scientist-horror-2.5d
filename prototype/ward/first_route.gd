@@ -206,7 +206,7 @@ func paint_lamps(game):
 		var c := Color("5fd08a") if on else Color("d9463c")
 		for k in range(7,0,-1): game.draw_circle(at,k*7.,Color(c,.03))
 		game.draw_rect(Rect2(at-Vector2(9,6),Vector2(18,12)),c)
-		game.draw_string(game.font,at+Vector2(-30,36),["ТЭЖЭЭЛ","ЭРХ"][i],HORIZONTAL_ALIGNMENT_CENTER,60,12,Color(game.PALE,.62))
+		game.draw_string(game.prompt.face,at+Vector2(-30,36),["ТЭЖЭЭЛ","ЭРХ"][i],HORIZONTAL_ALIGNMENT_CENTER,60,12,Color(game.PALE,.62))
 
 func paint_switches(game):
 	game.layout.paint(game)
@@ -226,9 +226,9 @@ func paint_report(game):
 	for i in 26:
 		var y := -330.+i*26.
 		game.ui.draw_line(Vector2(-340+fposmod(i*37.,60.),y),Vector2(330-fposmod(i*53.,90.),y+3.),Color(.3,.28,.24,.05),5.)
-	game.ui.draw_string(game.font,Vector2(-300,-290),"ICARUS",HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color("5b564d"))
+	game.ui.draw_string(game.prompt.face,Vector2(-300,-290),"ICARUS",HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color("5b564d"))
 	game.ui.draw_line(Vector2(-300,-275),Vector2(300,-277),Color("5b564d"),2.)
 	for i in LINES.size():
-		game.ui.draw_string(game.font,Vector2(-300,-228+i*42),LINES[i],HORIZONTAL_ALIGNMENT_LEFT,620,25 if i == 0 else 23,Color("26242a"))
+		game.ui.draw_string(game.prompt.face,Vector2(-300,-228+i*42),LINES[i],HORIZONTAL_ALIGNMENT_LEFT,620,25 if i == 0 else 23,Color("26242a"))
 	game.ui.draw_set_transform(Vector2.ZERO)
 	game.caption(805,"Esc   Хаах",23,game.AMBER)

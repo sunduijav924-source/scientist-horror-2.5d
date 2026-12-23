@@ -135,15 +135,15 @@ func half(game, right: bool, shift: Vector2):
 	game.ui.draw_colored_polygon(shape,PAPER)
 	game.ui.draw_polyline(edge,Color("e3dfd3"),2.5,true)
 	if right:
-		game.ui.draw_string(game.font,Vector2(120,-160),"Гарын үсэг",HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("5b564d"))
+		game.ui.draw_string(game.prompt.face,Vector2(120,-160),"Гарын үсэг",HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color("5b564d"))
 		for i in 6: scribble(game,Vector2(126,-98+i*62),i+1,1.12 if i == 5 else .9)
 	else:
-		game.ui.draw_string(game.font,Vector2(-310,-276),"ICARUS",HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color("5b564d"))
-		game.ui.draw_string(game.font,Vector2(-310,-228),"ЗӨВШӨӨРӨЛ · №17",HORIZONTAL_ALIGNMENT_LEFT,-1,27,INK)
-		game.ui.draw_string(game.font,Vector2(-310,-190),"Туршилтад оруулахыг зөвшөөрсөн",HORIZONTAL_ALIGNMENT_LEFT,-1,19,INK)
+		game.ui.draw_string(game.prompt.face,Vector2(-310,-276),"ICARUS",HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color("5b564d"))
+		game.ui.draw_string(game.prompt.face,Vector2(-310,-228),"ЗӨВШӨӨРӨЛ · №17",HORIZONTAL_ALIGNMENT_LEFT,-1,27,INK)
+		game.ui.draw_string(game.prompt.face,Vector2(-310,-190),"Туршилтад оруулахыг зөвшөөрсөн",HORIZONTAL_ALIGNMENT_LEFT,-1,19,INK)
 		for i in 6:
 			var y := -94.+i*62.
-			game.ui.draw_string(game.font,Vector2(-310,y),"%d.  %s"%[i+1,NAMES[i]],HORIZONTAL_ALIGNMENT_LEFT,-1,24,INK)
+			game.ui.draw_string(game.prompt.face,Vector2(-310,y),"%d.  %s"%[i+1,NAMES[i]],HORIZONTAL_ALIGNMENT_LEFT,-1,24,INK)
 			game.ui.draw_line(Vector2(-310,y+13),Vector2(8,y+13),Color(INK,.28),1.2)
 	game.ui.draw_set_transform(Vector2.ZERO)
 

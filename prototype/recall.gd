@@ -179,12 +179,12 @@ func paint_list():
 		var at := Vector2(420,y+i*54.)
 		if i == selected: draw_rect(Rect2(at.x-22,at.y-8,1064,50),Color("a8cce518"))
 		if knows(ids[i]):
-			draw_string(game.font,at+Vector2(0,26),fact[2],HORIZONTAL_ALIGNMENT_LEFT,720,23,game.PALE)
-			draw_string(game.font,at+Vector2(740,26),fact[0],HORIZONTAL_ALIGNMENT_RIGHT,280,18,Color("c9b48e"))
+			draw_string(game.prompt.face,at+Vector2(0,26),fact[2],HORIZONTAL_ALIGNMENT_LEFT,720,23,game.PALE)
+			draw_string(game.prompt.face,at+Vector2(740,26),fact[0],HORIZONTAL_ALIGNMENT_RIGHT,280,18,Color("c9b48e"))
 		else:
 			# A line he cannot make out. The room is named once he has been in it.
 			for k in 5+i%3:
 				draw_line(at+Vector2(k*78.+noise(k,i)*12.,18.+noise(k+i,2.)*3.),at+Vector2(k*78.+48.+noise(k,i+3.)*16.,18.+noise(k+i,5.)*3.),Color("4b5468"),9.)
 			if game.map.been(fact[1]):
-				draw_string(game.font,at+Vector2(740,26),game.map.plan[fact[1]][4].replace("     "," · "),HORIZONTAL_ALIGNMENT_RIGHT,280,18,Color("6d768a"))
+				draw_string(game.prompt.face,at+Vector2(740,26),game.map.plan[fact[1]][4].replace("     "," · "),HORIZONTAL_ALIGNMENT_RIGHT,280,18,Color("6d768a"))
 	game.write_on(self,800,"↑ ↓   Сонгох          E   Дахин унших          N   Хаах",22,game.AMBER)

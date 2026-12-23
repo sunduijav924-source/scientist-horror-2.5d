@@ -320,7 +320,24 @@ def board():
         for y in (98,722): p.oval(sx,y,8,8,INK); p.oval(sx,y,5,5,PALE)
     p.put(wall,1.,1.4,shade=.22); keep(wall,"board")
 
-JOBS = {"board":board,"archive":archive,"wheel":wheel,"cryo":cryo,"echo":echo,"chrono":chrono,"chamber_after":lambda:chamber(False),"chamber_before":lambda:chamber(True),"chrono_close":chrono_close,"deck":deck,"bob":bob,"reel":reel}
+def safe_close():
+    """The door of the safe under the desk. The game draws the digits in its four windows."""
+    wall = bare((20,26,42),601,[(930,330,420,.3)])
+    p = Prop(470,40,1390,740,602); p.rect(500,66,1360,712,DARK,LIT,9.); p.sweep([(500,66),(1360,66),(1360,712),(500,712)],(23,30,46),30,18.)
+    p.rect(560,120,1300,660,MID,PALE,7.); p.sweep([(560,120),(1300,120),(1300,660),(560,660)],FACE,44,15.)
+    for y in (206,574): p.rect(508,y-52,556,y+52,FACE,PALE,5.); p.line([(512,y),(552,y)],INK,5.,0)
+    for x in (592,1268):
+        for y in (152,628): p.oval(x,y,12,12,INK); p.oval(x,y,8,8,LIT); p.line([(x-6,y-5),(x+6,y+5)],INK,3.,0)
+    p.box(664,284,1194,468,INK); p.box(672,292,1186,460,(18,23,36))
+    for i in range(4):
+        x = 703+i*112+(18 if i > 1 else 0); p.box(x-6,304,x+98,448,LIT); p.box(x-1,309,x+93,443,(8,9,13))
+        p.line([(x-4,306),(x+96,306)],PALE,2.6,.1)
+    p.oval(752,562,62,62,INK); p.oval(752,562,55,55,FACE); p.ring(752,562,46,46,PALE,3.,.15); p.oval(752,562,17,17,INK); p.oval(752,562,12,12,LIT)
+    for t in (.4,2.5,4.6): p.line([(752+16*np.cos(t),562+16*np.sin(t)),(752+96*np.cos(t),562+96*np.sin(t))],INK,19.,0); p.line([(752+16*np.cos(t),562+16*np.sin(t)),(752+92*np.cos(t),562+92*np.sin(t))],LIT,9.,0); p.oval(752+94*np.cos(t),562+94*np.sin(t),13,13,COPPER)
+    p.line([(1010,590),(1060,560),(1130,604),(1190,570)],PALE,2.,.35); p.oval(930,522,22,22,INK); p.oval(930,522,17,17,(24,20,24))
+    p.put(wall,1.,1.4,shade=.34); glow(wall,930,300,420,240,(52,38,22),.55,.35); keep(wall,"safe")
+
+JOBS = {"safe_close":safe_close,"board":board,"archive":archive,"wheel":wheel,"cryo":cryo,"echo":echo,"chrono":chrono,"chamber_after":lambda:chamber(False),"chamber_before":lambda:chamber(True),"chrono_close":chrono_close,"deck":deck,"bob":bob,"reel":reel}
 def go(n): JOBS[n]()
 if __name__ == "__main__":
     from multiprocessing import Pool

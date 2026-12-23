@@ -6,6 +6,7 @@ extends RefCounted
 ## the way back. The rule is the one learned in the dark ward: a man who stands still is only
 ## wall, so he has to be let past (Claude, 2026-12-24).
 const CODE := [0,1,1,8]
+const SAFE_DOOR := preload("res://rooms/close/safe.webp")
 var visited := false
 var tape := false
 var safe := false
@@ -180,16 +181,12 @@ func key(game, code: Key):
 				slot = mini(3,slot+1)
 
 func paint_safe(game):
-	game.ui.draw_rect(Rect2(0,0,1860,846),Color("050713e4"))
-	game.ui.draw_rect(Rect2(640,190,580,440),Color("151a27"))
-	game.ui.draw_rect(Rect2(648,198,564,424),Color("37435e"),false,5.)
-	for at in [Vector2(676,226),Vector2(1184,226),Vector2(676,594),Vector2(1184,594)]: game.ui.draw_circle(at,8.,Color("46536f"))
-	game.write_on(game,262,"САР   ·   ӨДӨР",20,Color("8f9bb5"))
+	game.ui.draw_texture(SAFE_DOOR,Vector2.ZERO)
+	game.ui.draw_string(game.prompt.face,Vector2(0,256),"САР   ·   ӨДӨР",HORIZONTAL_ALIGNMENT_CENTER,1860,24,Color("a9b6d0"))
 	for i in 4:
-		var box := Rect2(712+i*112+(18 if i > 1 else 0)-9,310,92,132)
-		game.ui.draw_rect(box,Color("0a0c12"))
-		game.ui.draw_rect(box,game.AMBER if i == slot else Color("37435e"),false,3.)
-		game.ui.draw_string(game.font,box.position+Vector2(0,98),str(digits[i]),HORIZONTAL_ALIGNMENT_CENTER,92,78,game.PALE)
+		var x := 712.+i*112+(18 if i > 1 else 0)-9.
+		game.ui.draw_string(game.prompt.face,Vector2(x,403),str(digits[i]),HORIZONTAL_ALIGNMENT_CENTER,92,78,game.AMBER if i == slot else Color("b98d4c"))
+		if i == slot: game.ui.draw_line(Vector2(x+14,430),Vector2(x+78,430),game.AMBER,3.)
 	game.ui.draw_circle(Vector2(930,522),13.,Color("d9463c",.35+.65*wrong) if wrong > 0. else Color("5a3a34"))
 	if wrong > 0.: game.write_on(game,582,"Нээгдсэнгүй",21,Color("d98a80"))
-	game.caption(716,"← →  Орон сонгох        ↑ ↓  Солих        E  Нээх        Esc  Хаах",23,game.AMBER)
+	game.caption(800,"← →  Орон сонгох        ↑ ↓  Солих        E  Нээх        Esc  Хаах",23,game.AMBER)

@@ -84,7 +84,7 @@ func paint(game):
 	for i in 4:
 		var box := Rect2(676.+i*128.+(24. if i > 1 else 0.)-12.,584,100,106)
 		if i == slot: ui.draw_rect(Rect2(box.position.x+14,694,72,3),AMBER)
-		ui.draw_string(game.font,box.position+Vector2(0,90),str(digits[i]),HORIZONTAL_ALIGNMENT_CENTER,100,92,Color(AMBER,1. if i == slot else .72))
+		ui.draw_string(game.prompt.face,box.position+Vector2(0,90),str(digits[i]),HORIZONTAL_ALIGNMENT_CENTER,100,92,Color(AMBER,1. if i == slot else .72))
 	for y in [620.,658.]: ui.draw_rect(Rect2(925,y,9,9),Color(AMBER,.72))
 	ui.draw_string(game.prompt.face,Vector2(0,762),message,HORIZONTAL_ALIGNMENT_CENTER,1860,25,game.prompt.TYPE)
 	ui.draw_string(game.prompt.face,Vector2(0,824),"← →   Сонгох          ↑ ↓   Цаг          E   Тоглуулах          Esc   Буцах",HORIZONTAL_ALIGNMENT_CENTER,1860,22,Color(game.prompt.TYPE,.8))

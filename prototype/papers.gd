@@ -21,7 +21,7 @@ const TEXTS := {
 	"cold": ["ЛИФТНИЙ ТООРМОС · ЗААВАР", "Эхний хоёр саванд тэнцүү шингэн", "байвал тоормос суларна: 4 ба 4.", "",
 		"Хэмжүүр байхгүй. 8, 5, 3-ын савыг", "дүүртэл нь эсвэл хоосортол нь юүл.", "", "Чулууг мөн энэ хүйтэнд барьсан.", "", "                                  С. Мөнгөнцоож"],
 	"echo": ["ЦУУРАЙН ӨРӨӨ · АНХААРУУЛГА", "Чулуутай хүнийг зургаан секундийн", "өмнөх өөрийнх нь цуурай дагана.", "",
-		"Цуурай жинтэй. Тавцан түүнийг мэдэрнэ.", "Цуурайдаа бүү хүр. Цаг нэг хүнийг", "хоёр удаа багтаахгүй.", "", "                                  С. Мөнгөнцоож"],
+		"Цуурай жинтэй. Тавцан түүнийг мэдэрнэ.", "Цуурайдаа бүү хүр. Хүрвэл", "алхсан зам чинь эхнээсээ эхэлнэ.", "", "                                  С. Мөнгөнцоож"],
 	"letter": ["№17 · ХҮМҮҮС БАЙРЛУУЛАХ ӨРӨӨ", "Миний охинд.", "",
 		"Аав нь уулан дотор ажиллаж байна. Цонх нь", "өндөр ч орой бүр нэг залуу халуун цай", "авчирдаг.", "",
 		"Долоо хоногийн дараа мөнгө нь орно.", "Эмнэлэгтээ битгий уйлаарай.", "Зургийг чинь дэрэн доороо хийсэн."],
@@ -64,13 +64,13 @@ func paint(game):
 	for i in int(tall/27.)-1:
 		var y := -tall*.5+20.+i*27.
 		game.ui.draw_line(Vector2(-340+fposmod(i*37.,60.),y),Vector2(330-fposmod(i*53.,90.),y+3.),Color(.3,.28,.24,.05),5.)
-	game.ui.draw_string(game.font,Vector2(-300,-tall*.5+52),lines[0],HORIZONTAL_ALIGNMENT_LEFT,620,19,Color("5b564d"))
+	game.ui.draw_string(game.prompt.face,Vector2(-300,-tall*.5+52),lines[0],HORIZONTAL_ALIGNMENT_LEFT,620,19,Color("5b564d"))
 	game.ui.draw_line(Vector2(-300,-tall*.5+68),Vector2(300,-tall*.5+66),Color("5b564d"),2.)
 	for i in range(1,lines.size()):
-		game.ui.draw_string(game.font,Vector2(-300,-tall*.5+76+i*42),lines[i],HORIZONTAL_ALIGNMENT_LEFT,630,24,Color("26242a"))
+		game.ui.draw_string(game.prompt.face,Vector2(-300,-tall*.5+76+i*42),lines[i],HORIZONTAL_ALIGNMENT_LEFT,630,24,Color("26242a"))
 	if open in OFFICIAL:
 		var at := Vector2(236,tall*.5-92)
 		for r in [50.,43.]: game.ui.draw_arc(at,r,.3,TAU+.05,40,Color(.55,.16,.13,.5),3.,true)
-		game.ui.draw_string(game.font,at+Vector2(-40,6),"ICARUS",HORIZONTAL_ALIGNMENT_CENTER,80,16,Color(.55,.16,.13,.6))
+		game.ui.draw_string(game.prompt.face,at+Vector2(-40,6),"ICARUS",HORIZONTAL_ALIGNMENT_CENTER,80,16,Color(.55,.16,.13,.6))
 	game.ui.draw_set_transform(Vector2.ZERO)
 	game.caption(812,"Esc   Хаах",23,game.AMBER)

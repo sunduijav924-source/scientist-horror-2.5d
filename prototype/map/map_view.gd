@@ -147,7 +147,7 @@ func paint_room(phase: int):
 			if i%2: continue
 			draw_line(room.position+Vector2(i*step,0),room.position+Vector2((i+1)*step,0),Color("2f2e2f",.6),1.5)
 			draw_line(Vector2(room.position.x+i*step,room.end.y),Vector2(room.position.x+(i+1)*step,room.end.y),Color("2f2e2f",.6),1.5)
-		draw_string(game.font,room.position+Vector2(0,room.size.y*.5+8),"—",HORIZONTAL_ALIGNMENT_CENTER,room.size.x,20,Color("2f2e2f",.6))
+		draw_string(game.prompt.face,room.position+Vector2(0,room.size.y*.5+8),"—",HORIZONTAL_ALIGNMENT_CENTER,room.size.x,20,Color("2f2e2f",.6))
 		return
 	draw_rect(Rect2(room.position+Vector2(4,5),room.size),Color(0,0,0,.25))
 	draw_rect(room,Color("3a332e") if phase != game.phase else Color("51443a"))
@@ -159,7 +159,7 @@ func paint_room(phase: int):
 	var left := 0.
 	for i in names.size():
 		var right: float = 1. if names.size() == 1 or i == 1 else plan[phase][5][0]
-		draw_string(game.font,room.position+Vector2(left*room.size.x+4,24),names[i],HORIZONTAL_ALIGNMENT_CENTER,(right-left)*room.size.x-8,16,Color("d6cfc0"))
+		draw_string(game.prompt.face,room.position+Vector2(left*room.size.x+4,24),names[i],HORIZONTAL_ALIGNMENT_CENTER,(right-left)*room.size.x-8,16,Color("d6cfc0"))
 		left = right
 
 func paint_signs():
@@ -245,6 +245,6 @@ func paint_levels():
 		var on := i == level
 		draw_colored_polygon(PackedVector2Array([at+Vector2(-46,12),at+Vector2(0,34),at+Vector2(46,12),at+Vector2(0,44)]),Color(0,0,0,.6))
 		draw_colored_polygon(PackedVector2Array([at+Vector2(-46,8),at+Vector2(0,-15),at+Vector2(46,8),at+Vector2(0,31)]),Color("f0c14b") if on else Color("6d6f73"))
-		draw_string(game.font,at+Vector2(-60,64),NAMES[i],HORIZONTAL_ALIGNMENT_CENTER,120,17,Color("f0c14b") if on else Color("9a9ca0"))
+		draw_string(game.prompt.face,at+Vector2(-60,64),NAMES[i],HORIZONTAL_ALIGNMENT_CENTER,120,17,Color("f0c14b") if on else Color("9a9ca0"))
 		if plan[game.phase][0] == i: draw_circle(at+Vector2(0,8),5.,Color("2a2015"))
 		if goal == i and not on: draw_circle(at+Vector2(56,-2),7.,Color("c23a30"))

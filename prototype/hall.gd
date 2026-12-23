@@ -672,7 +672,7 @@ func draw_passage(feet:Vector2):
 				caption(65,"Шатаар дээш гар",25,PALE)
 		elif gun_state != Gun.HIDDEN and (encounter.clock < 3 or Input.is_physical_key_pressed(KEY_TAB)):
 			caption(65,"Зүүн хаалгаар танхимд буц",25,PALE)
-		elif encounter.clock < 3 or Input.is_physical_key_pressed(KEY_TAB):
+		elif Input.is_physical_key_pressed(KEY_TAB):
 			caption(65,"Шатны хонгил     ·     Баруун талын гэрэлтэй хаалга руу яв",25,PALE)
 	elif phase == CONTROL:
 		if recording: return
@@ -686,7 +686,7 @@ func draw_passage(feet:Vector2):
 			caption(65,"Бичлэг дуусаагүй. Дахин үз",25,PALE)
 		elif gun_state != Gun.HIDDEN and (hint > 0 or Input.is_physical_key_pressed(KEY_TAB)):
 			caption(65,"Танхимд буцаж, цагийн машины дэргэдээс бууг ол" if gun_state == Gun.ON_FLOOR else "Танхимд буц",25,PALE)
-		elif encounter.clock < 3. or Input.is_physical_key_pressed(KEY_TAB):
+		elif Input.is_physical_key_pressed(KEY_TAB):
 			caption(65,"Хяналтын өрөө     ·     Гэрэлтэй дэлгэцэд ойрт",25,PALE)
 	elif upper.has(self,phase):
 		upper.prompts(self,at)
@@ -715,7 +715,7 @@ func draw_passage(feet:Vector2):
 		var task := "Ширээн дээрх цэнэглэгчид утсаа цэнэглэ"
 		if charged():
 			task = "Утсандаа хадгалсан гурван тэмдэглэлээ унш" if not phone.done() else "Баруун хаалганы түгжээг тайл"
-		if not charging and (encounter.clock < 3 or Input.is_physical_key_pressed(KEY_TAB) or (x >= to(LOCK_X) and not phone.done())):
+		if not charging and (Input.is_physical_key_pressed(KEY_TAB) or (x >= to(LOCK_X) and not phone.done())):
 			caption(65,"Багажийн өрөө     ·     " + task,25,PALE)
 	elif not glass.throwing():
 		if x >= to(1610):
@@ -1134,8 +1134,8 @@ func write_on(canvas: Node2D, y: float, message: String, size: int, color: Color
 			return
 		canvas = ui
 	if y < 100:
-		canvas.draw_string_outline(font,Vector2(0,y),message,HORIZONTAL_ALIGNMENT_CENTER,1860,size,6,Color("090d14"))
-	canvas.draw_string(font,Vector2(0,y),message,HORIZONTAL_ALIGNMENT_CENTER,1860,size,color)
+		canvas.draw_string_outline(prompt.face,Vector2(0,y),message,HORIZONTAL_ALIGNMENT_CENTER,1860,size,6,Color("090d14"))
+	canvas.draw_string(prompt.face,Vector2(0,y),message,HORIZONTAL_ALIGNMENT_CENTER,1860,size,color)
 
 func light_strength(at_x: float, source: Vector2, radius: float) -> float:
 	return 1.0 - smoothstep(0.0, radius, absf(at_x - source.x))
