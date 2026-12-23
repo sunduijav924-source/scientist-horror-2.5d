@@ -126,3 +126,24 @@ script = ExtResource("2")
 ink = Color(0.62,0.72,0.92,1)
 spread = 460.0
 slope = -0.1
+
+[node name="Echo" type="Marker2D" parent="."]
+position = Vector2(1480, 330)
+script = ExtResource("2")
+ink = Color(0.92,0.7,0.5,1)
+spread = 360.0
+slope = -0.2
+
+[node name="Archive" type="Marker2D" parent="."]
+position = Vector2(1770, 420)
+script = ExtResource("2")
+ink = Color(0.6,0.74,0.96,1)
+spread = 400.0
+slope = -0.2
+
+[node name="Cryo" type="Marker2D" parent="."]
+position = Vector2(1170, 420)
+script = ExtResource("2")
+ink = Color(0.58,0.84,1,1)
+spread = 560.0
+slope = 0.0

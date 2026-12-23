@@ -72,7 +72,7 @@ func enter(game, phase: int):
 	if phase == game.LIFT: arriving = 2.2
 	if phase == game.CHAMBER: game.chamber.enter(game)
 	# Two long rooms lie behind him by now: caught in the duct, he runs the duct again.
-	if phase == game.VENT: game.upper.retry = game.SaveGame.snapshot(game)
+	if phase in [game.VENT,game.LIFT]: game.upper.retry = game.SaveGame.snapshot(game)
 
 func tell(text: String, seconds := 4.):
 	notice = text

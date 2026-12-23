@@ -30,7 +30,7 @@ func reset():
 	retry = {}
 
 func has(game, phase: int) -> bool:
-	return phase in [game.REST,game.CANTEEN,game.CHRONO,game.OFFICE]
+	return phase in [game.REST,game.CANTEEN,game.CHRONO,game.ARCHIVE,game.OFFICE]
 
 func dark(game) -> bool:
 	return tape and game.character == 1 and has(game,game.phase)
@@ -58,7 +58,7 @@ func enter(game, _phase: int):
 
 func can_call(game) -> bool:
 	## Barsbold's note gives the name. He promised to remind him.
-	return haunted(game) and not named and game.papers.seen.has("tea") and game.x > 300. \
+	return haunted(game) and not named and (game.papers.seen.has("tea") or game.papers.seen.has("file17")) and game.x > 300. \
 		and absf(game.encounter.center-game.x) < 640.
 
 func listen(game, delta: float):
@@ -90,6 +90,7 @@ func paint_room(game):
 	# With №17 in the room the picture is drawn behind him, by encounter.gd.
 	if not game.encounter.visible: game.layout.paint(game)
 	if game.phase == game.CHRONO: game.chrono.paint_room(game)
+	if game.phase == game.ARCHIVE: game.archive.paint_room(game)
 	if dark(game): paint_dark(game)
 	if game.phase == game.OFFICE:
 		# The lamp of the safe under the desk.
@@ -97,6 +98,10 @@ func paint_room(game):
 		var color := Color("5fd08a") if tape else Color("d9463c")
 		for i in range(5,0,-1): game.draw_circle(at,i*4.,Color(color,.05))
 		game.draw_circle(at,3.,color)
+		# The old computer still runs, so he can save here.
+		for k in range(6,0,-1): game.draw_circle(Vector2(1787,518),k*13.,Color(.45,.85,.75,.014))
+		game.draw_rect(Rect2(1762,498,46,40),Color(.36,.72,.64,.20))
+		for k in 4: game.draw_rect(Rect2(1767,504+k*8,14+k*37%22,2),Color(.62,.95,.84,.55))
 
 func input(game, key: Key) -> bool:
 	if game.character != 1: return false
@@ -109,6 +114,7 @@ func input(game, key: Key) -> bool:
 			elif absf(x-game.to(1234.)) <= 110.: game.subtitle.say("Тавуулаа инээж байна. Энэ зургийг би авсан.",4.2)
 			elif x >= game.to(620.) and x <= game.to(1120.): game.papers.read("tea")
 		game.CHRONO: game.chrono.input(game)
+		game.ARCHIVE: game.archive.input(game)
 		game.CANTEEN:
 			if can_call(game):
 				named = true
@@ -119,7 +125,7 @@ func input(game, key: Key) -> bool:
 			elif x <= game.to(690.): game.papers.read("stop")
 			elif absf(x-game.to(1147.)) <= 130.: game.papers.read("card")
 		game.OFFICE:
-			if x <= game.to(400.): go(game,game.CHRONO,9999,-1)  # by the right door
+			if x <= game.to(400.): go(game,game.ARCHIVE,9999,-1)  # by the right door
 			elif game.at_end(): game.set_room(game.CONTROL,game.ControlRoom.DOOR_X)
 			elif absf(x-game.to(820.)) <= 105. and not tape: safe = true
 			elif absf(x-game.to(1066.)) <= 135.: game.papers.read("diary")
@@ -141,6 +147,7 @@ func prompts(game, at: Vector2):
 			elif absf(x-game.to(1234.)) <= 110.: game.show_item_hint(game.layout.spot(Vector2(1234,350)),"Гэрэл зураг")
 			elif x >= game.to(620.) and x <= game.to(1120.): game.show_item_hint(game.layout.spot(Vector2(905,560)),"Тэмдэглэл унших")
 		game.CHRONO: game.chrono.prompts(game,at)
+		game.ARCHIVE: game.archive.prompts(game,at)
 		game.CANTEEN:
 			if can_call(game): game.prompt.show_at(at,"Нэрээр нь дуудах")
 			elif game.at_start(): game.prompt.show_at(at,"Амралтын өрөө")
@@ -148,7 +155,7 @@ func prompts(game, at: Vector2):
 			elif x <= game.to(690.): game.show_item_hint(game.layout.spot(Vector2(250,465)),"Зурвас унших")
 			elif absf(x-game.to(1147.)) <= 130.: game.show_item_hint(game.layout.spot(Vector2(1147,498)),"Хуудас үзэх")
 		game.OFFICE:
-			if x <= game.to(400.): game.prompt.show_at(at,"Цагийн өрөө")
+			if x <= game.to(400.): game.prompt.show_at(at,"Архив")
 			elif game.at_end(): game.prompt.show_at(at,"Хяналтын өрөө")
 			elif absf(x-game.to(820.)) <= 105. and not tape: game.show_item_hint(game.layout.spot(Vector2(820,652)),"Сейф")
 			elif absf(x-game.to(1066.)) <= 135.: game.show_item_hint(game.layout.spot(Vector2(1066,512)),"Дэвтэр унших")

@@ -17,6 +17,7 @@ var cued := false
 var message := ""
 var turn := 0.
 var time := 0.
+var spent := 0.
 
 func reset():
 	digits = [0,0,0,0]
@@ -25,6 +26,7 @@ func reset():
 	cued = false
 	message = ""
 	turn = 0.
+	spent = 0.
 
 func begin():
 	open = true
@@ -35,6 +37,10 @@ func minute() -> int:
 
 func advance(delta: float):
 	time += delta
+	var before := spent
+	spent += delta
+	# Somebody who left the log two floors below should not have to walk back for it.
+	if before < 70. and spent >= 70.: message = "Танхимын бүртгэл: 02:12. Камер долоон минут хоцордог."
 	turn = lerpf(turn,minute()*.21,1.-exp(-5.*delta))
 
 func step(by: int):

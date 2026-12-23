@@ -14,6 +14,8 @@ const PICTURES := {
 	"lift": preload("res://rooms/long/lift.webp"), "rest": preload("res://rooms/long/rest.webp"),
 	"canteen": preload("res://rooms/long/canteen.webp"), "office": preload("res://rooms/long/office.webp"),
 	"chrono": preload("res://rooms/long/chrono.webp"), "chamber": preload("res://rooms/long/chamber_after.webp"),
+	"echo": preload("res://rooms/long/echo.webp"), "archive": preload("res://rooms/long/archive.webp"),
+	"cryo": preload("res://rooms/long/cryo.webp"),
 	"escape": preload("res://rooms/long/escape.webp")}
 var name := ""
 var picture: Texture2D  # the painting on the wall now. One room has two.
@@ -28,7 +30,8 @@ func pick(game, phase: int):
 	var names := {game.STAIRS: "stairs", game.WARD: "ward", game.WORKSHOP: "workshop", game.CONTROL: "control",
 		game.POWER: "power", game.HOLDING: "holding", game.MORGUE: "morgue", game.VENT: "vent", game.LIFT: "lift",
 		game.REST: "rest", game.CANTEEN: "canteen", game.OFFICE: "office", game.ESCAPE: "escape",
-		game.CHRONO: "chrono", game.CHAMBER: "chamber"}
+		game.CHRONO: "chrono", game.CHAMBER: "chamber", game.ECHO: "echo",
+		game.ARCHIVE: "archive", game.CRYO: "cryo"}
 	name = names.get(phase,"")
 	cam = 0.
 	if name == "":

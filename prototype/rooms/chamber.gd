@@ -89,7 +89,7 @@ func input(game):
 			burnt.append(holding)
 			holding = 0
 			burn = 1.
-			game.lower.tell("Ламп шатчихлаа. Хэмнэл нь таарсангүй.")
+			game.lower.tell("Ламп шатчихлаа. Эхний цагирагийн гэрлийг тоол.")
 	elif near(game,SHELF,75.):
 		if not past: game.papers.read("ring")
 		elif tuned: pass

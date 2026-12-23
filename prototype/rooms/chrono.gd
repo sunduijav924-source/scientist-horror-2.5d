@@ -18,6 +18,7 @@ var chosen := 0
 var open := false
 var solved := false
 var steady := 0.
+var spent := 0.
 
 func reset():
 	hung = [3,1,4]
@@ -26,6 +27,7 @@ func reset():
 	open = false
 	solved = false
 	steady = 0.
+	spent = 0.
 
 func finish():
 	solved = true
@@ -41,6 +43,7 @@ func locked(i: int) -> bool:
 func advance(game, delta: float):
 	phase[0] += BEAT*delta
 	var together := true
+	if open: spent += delta
 	for i in 3:
 		# A lower bob is a slower one. At the right height the beam does the rest.
 		phase[i+1] += BEAT*(1.-.13*(hung[i]-RIGHT[i]))*delta
@@ -64,7 +67,7 @@ func input(game):
 	## E in this room.
 	var x: float = game.x
 	if game.at_end():
-		if solved: game.set_room(game.OFFICE,290)
+		if solved: game.set_room(game.ARCHIVE,290)
 		else: game.subtitle.say("Соронзон түгжээ. Цагууд зөрсөн үед нээгдэхгүй.",4.)
 	elif x <= 250.: game.upper.go(game,game.CANTEEN,9999,-1)
 	elif solved and absf(x-2170.) <= 120.: game.subtitle.say("Камер 03-ын цаг долоон минутаар хоцорч явна.",4.)
@@ -76,7 +79,7 @@ func input(game):
 
 func prompts(game, at: Vector2):
 	var x: float = game.x
-	if game.at_end(): game.prompt.show_at(at,"Ажлын өрөө" if solved else "Түгжээтэй")
+	if game.at_end(): game.prompt.show_at(at,"Архив" if solved else "Түгжээтэй")
 	elif x <= 250.: game.prompt.show_at(at,"Хоолны газар")
 	elif solved and absf(x-2170.) <= 120.: game.show_item_hint(Vector2(2170,440),"Самбар харах")
 	elif not solved and x >= 560. and x <= 1930.: game.prompt.show_at(at,"Дүүжин тааруулах")
@@ -132,5 +135,6 @@ func paint_close(game):
 		if i == chosen:
 			ui.draw_line(Vector2(x-70,776),Vector2(x+70,776),BRASS,3.,true)
 			for side in [-1,1]: ui.draw_colored_polygon(PackedVector2Array([Vector2(x+side*88,776),Vector2(x+side*78,770),Vector2(x+side*78,782)]),BRASS)
+	if spent > 60.: ui.draw_string(game.prompt.face,Vector2(0,30),"Доогуур дүүжин удаан савлана. Хоцорч байвал өргө.",HORIZONTAL_ALIGNMENT_CENTER,1860,23,game.prompt.TYPE)
 	ui.draw_string(game.prompt.face,Vector2(BAYS[0]-160,786),"ЭХ ЦАГ",HORIZONTAL_ALIGNMENT_CENTER,320,22,Color(BRASS,.9))
 	ui.draw_string(game.prompt.face,Vector2(0,828),"← →   Сонгох          ↑ ↓   Дүүжинг өргөх, буулгах          Esc   Буцах",HORIZONTAL_ALIGNMENT_CENTER,1860,22,game.prompt.TYPE)

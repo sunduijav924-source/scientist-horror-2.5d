@@ -884,6 +884,9 @@ func run():
 	assert(game.phase == game.STAIRS)
 	game.x = game.to(1200)
 	press(KEY_E)
+	assert(game.phase == game.ECHO)
+	game.x = game.layout.width-150.
+	press(KEY_E)
 	assert(game.phase == game.ESCAPE)
 	press(KEY_E)
 	assert(game.phase == game.ESCAPE)

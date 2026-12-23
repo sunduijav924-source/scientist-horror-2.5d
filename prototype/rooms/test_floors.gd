@@ -92,7 +92,7 @@ func chase(run: bool, duck: bool) -> bool:
 		game.advance(1,1./60.)
 		if game.phase != game.VENT: break
 	game.running = false
-	return game.phase == game.LIFT
+	return game.phase == game.CRYO
 
 func run():
 	game = load("res://hall.tscn").instantiate()
@@ -233,7 +233,7 @@ func run():
 	# The duct has to be run. Walking is too slow, with or without ducking.
 	assert(not chase(false,true))
 	assert(chase(true,true))
-	assert(goal() == "Лифтээр зугт")
+	assert(goal() == "Лифтний тоормосыг сулла")
 	assert(not chase(true,false))
 	assert(lift(true))
 	assert(game.character == 1 and game.intro and game.phase == game.EXIT)
@@ -315,10 +315,12 @@ func run():
 	check_doorways()
 	check_photo_kept()
 	check_chamber()
+	check_echo()
+	check_cryo()
 	check_goal_texts()
 	game.queue_free()
 	await create_timer(.1).timeout
-	print("PASS: goals, letter, photo, arrival, bed, curtain, sticking door, crawler, tray, trolley, duct, lift, papers, safe, tape, save, map, memories, ways out, bag, sealed pages, warning, dark way back, photo kept, clock room, tape deck, the name, test chamber")
+	print("PASS: goals, letter, photo, arrival, bed, curtain, sticking door, crawler, tray, trolley, duct, lift, papers, safe, tape, save, map, memories, ways out, bag, sealed pages, warning, dark way back, photo kept, clock room, tape deck, the name, test chamber, echo room, archive, cold room")
 	quit()
 
 func check_map():
@@ -568,6 +570,9 @@ func through_canteen(careful: bool) -> bool:
 	## Careful: walk, stop when he is near, walk on when he has gone by.
 	game.x = game.to(200)
 	press(KEY_E)
+	assert(game.phase == game.ARCHIVE and game.upper.dark(game))
+	game.x = 200.
+	press(KEY_E)
 	assert(game.phase == game.CHRONO and game.upper.dark(game) and not game.encounter.visible)
 	game.x = 200.
 	press(KEY_E)
@@ -628,6 +633,65 @@ func check_chrono():
 	assert(game.chrono.solved and game.phase == game.CHRONO)
 	game.x = game.layout.width-150.
 	press(KEY_E)
+	check_archive()
+
+func check_archive():
+	var a = game.archive
+	assert(game.phase == game.ARCHIVE)
+	game.x = game.layout.width-150.
+	press(KEY_E)
+	assert(game.phase == game.ARCHIVE)
+	game.x = 1770.
+	press(KEY_E)
+	assert(a.open and a.order != a.RIGHT)
+	a.order = [0,3,2,4,1]
+	a.slot = 3
+	press(KEY_E)
+	press(KEY_E)
+	assert(a.open and not a.solved)  # picked up and put back
+	press(KEY_E)
+	press(KEY_RIGHT)
+	assert(a.order == a.RIGHT and not a.solved)  # still in his hand
+	press(KEY_E)
+	assert(a.solved and not a.open)
+	var data = JSON.parse_string(JSON.stringify(game.SaveGame.snapshot(game)))
+	game.SaveGame.apply(game,data)
+	assert(a.solved and game.phase == game.ARCHIVE)
+	game.x = game.layout.width-150.
+	press(KEY_E)
+	game.x = game.to(game.TERMINALS[game.OFFICE])
+	press(KEY_S)
+	assert(game.phase == game.OFFICE and game.run_saved and game.load_game() and a.solved and game.phase == game.OFFICE)
+
+func check_cryo():
+	var c = game.cryo
+	enter(game.CRYO,290.)
+	game.x = game.layout.width-150.
+	press(KEY_E)
+	assert(game.phase == game.CRYO and not c.solved)
+	game.x = 760.
+	press(KEY_E)
+	assert(c.open)
+	c.pour(0,1)
+	assert(c.level == [3,5,0])
+	c.pour(0,1)
+	assert(c.level == [3,5,0])  # a full vessel takes no more
+	c.pour(1,2)
+	assert(c.level == [3,2,3])
+	press(KEY_R)
+	assert(c.level == [8,0,0])
+	c.level = [4,1,3]
+	c.pour(2,1)
+	wait(3.)
+	assert(c.solved and not c.open)
+	# A safe room after the chase: he can save, and the vessels stay as they are.
+	game.save_path = "user://test_floors.json"
+	game.x = 1860.
+	press(KEY_S)
+	assert(game.run_saved and game.load_game() and c.solved and c.level == [4,4,0] and game.phase == game.CRYO)
+	game.x = game.layout.width-150.
+	press(KEY_E)
+	assert(game.phase == game.LIFT)
 
 func check_deck():
 	assert(game.deck.open and not game.recording)
@@ -681,6 +745,36 @@ func check_chamber():
 	game.scare.stop()
 	press(KEY_E)
 	assert(game.phase == game.CHAMBER and not c.past and not c.tuned)
+
+func check_echo():
+	var e = game.echo
+	game.reset()
+	game.intro = null
+	game.character = 1
+	game.ending.taken = true
+	game.set_room(game.ECHO,290.)
+	# A man who stands still is not followed, and no gate opens by itself.
+	wait(15.)
+	assert(e.trail.is_empty() and e.up == [0.,0.])
+	wait(5.,1)
+	assert(game.x == e.GATES[0]-48. and e.up[0] < .75)
+	# Waiting at the gate, he is caught up by himself.
+	wait(9.)
+	assert(e.trail.is_empty() and game.x == e.STARTS[0] and game.phase == game.ECHO)
+	# One man alone cannot hold the second gate.
+	game.x = 1240.
+	e.through[0] = true
+	wait(1.)
+	assert(e.pressed(game,1) and not e.pressed(game,2) and e.up[1] == 0.)
+	wait(2.1,1)
+	wait(2.)
+	assert(game.x > 1660. and e.up[1] == 0.)
+	wait(2.)
+	assert(e.up[1] == 1.)
+	wait(4.,1)
+	assert(game.at_end())
+	press(KEY_E)
+	assert(game.phase == game.ESCAPE)
 
 func check_name():
 	## Barsbold's promise, once.

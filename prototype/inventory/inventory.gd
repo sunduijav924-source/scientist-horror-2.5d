@@ -233,7 +233,8 @@ func _draw():
 		game.CONTROL:"Хяналтын өрөө",game.WORKSHOP:"Багажийн өрөө",game.ESCAPE:"Ослын гарц",game.POWER:"Цахилгааны өрөө",
 		game.HOLDING:"Байрлуулах өрөө",game.MORGUE:"Морг",game.VENT:"Агаарын хонгил",game.LIFT:"Ачааны лифт",
 		game.REST:"Амралтын өрөө",game.CANTEEN:"Хоолны газар",game.OFFICE:"Ажлын өрөө",game.CHRONO:"Цагийн өрөө",
-		game.CHAMBER:"Туршилтын камер"}
+		game.CHAMBER:"Туршилтын камер",game.ECHO:"Цуурайн өрөө",
+		game.ARCHIVE:"Архив",game.CRYO:"Хүйтэн хийн өрөө"}
 	label(Vector2(352,354),rooms.get(game.phase,""),22)
 	# What he is doing now, in the lettering of the prompts.
 	var goal: Array = game.tasks.now(game)

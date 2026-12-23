@@ -22,6 +22,8 @@ static func snapshot(game) -> Dictionary:
 		"lower_open": game.lower.unlocked,
 		"tape": game.upper.tape,
 		"chrono": game.chrono.solved,
+		"archive": game.archive.solved,
+		"cryo": game.cryo.solved,
 		"cued": game.deck.cued,
 		"named": game.upper.named,
 		"upper_seen": game.upper.visited,
@@ -93,6 +95,9 @@ static func apply(game, data: Dictionary):
 	game.chrono.reset()
 	game.deck.reset()
 	game.chamber.reset()
+	game.archive.reset()
+	game.cryo.reset()
+	game.echo.reset()
 	game.papers.reset()
 	game.tasks.reset()
 	if data.get("photo",false): game.photo.solved = true
@@ -100,6 +105,8 @@ static func apply(game, data: Dictionary):
 	# Files from before the tape existed: whoever has seen Camera 03 had it.
 	game.upper.tape = bool(data.get("tape",game.gun_state != game.Gun.HIDDEN))
 	if bool(data.get("chrono",game.upper.tape)): game.chrono.finish()
+	if bool(data.get("archive",game.upper.tape)): game.archive.finish()
+	if bool(data.get("cryo",false)): game.cryo.finish()
 	game.deck.cued = bool(data.get("cued",game.gun_state != game.Gun.HIDDEN))
 	game.upper.named = bool(data.get("named",false))
 	game.upper.visited = bool(data.get("upper_seen",game.upper.tape))

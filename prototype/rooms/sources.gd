@@ -4,7 +4,8 @@ extends Node2D
 	"stairs": $Stairs, "ward": $Ward, "workshop": $Workshop, "power": $Power,
 	"holding": $Holding, "morgue": $Morgue, "vent": $Vent, "lift": $Freight,
 	"rest": $Rest, "canteen": $Canteen, "office": $Office, "control": $Control,
-	"escape": $Escape, "chrono": $Chrono, "chamber": $Chamber
+	"escape": $Escape, "chrono": $Chrono, "chamber": $Chamber, "echo": $Echo,
+	"archive": $Archive, "cryo": $Cryo
 }
 
 func configure(paint:ShaderMaterial, room:String, feet:Vector2, sheet:Texture2D,
@@ -24,7 +25,7 @@ func configure(paint:ShaderMaterial, room:String, feet:Vector2, sheet:Texture2D,
 		paint.set_shader_parameter("energy",smoothstep(0.,116.,absf(feet.x-788.)))
 	elif room == "power" and power_switched:
 		paint.set_shader_parameter("energy",.15)
-	elif dark and room in ["ward","rest","canteen","chrono","office"]:
+	elif dark and room in ["ward","rest","canteen","chrono","archive","office"]:
 		paint.set_shader_parameter("energy",0.)
 	paint.set_shader_parameter("shared_room",other != null)
 	if other:

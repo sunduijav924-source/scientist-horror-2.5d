@@ -204,7 +204,120 @@ def reel():
         for i in range(3): t = i*2.094+.5; x,y = 180+50*np.cos(t),180+50*np.sin(t); p.oval(x,y,23,23,INK)
         p.oval(180,180,16,16,INK); p.oval(180,180,10,10,PALE)
     loose("reel",360,d)
-JOBS = {"chrono":chrono,"chamber_after":lambda:chamber(False),"chamber_before":lambda:chamber(True),"chrono_close":chrono_close,"deck":deck,"bob":bob,"reel":reel}
+def echo():
+    """One great tuning fork. It rang once, on the night of the accident, and has not quite stopped."""
+    wall = Wall(2700,F,521,(26,34,54),glow=[(1480,360,420,.34),(300,430,260,.12)],ceiling=120)
+    door(wall,0); door(wall,2700-315)
+    # Rings of sound left standing in the plaster.
+    p = Prop(980,60,1990,F-6,522)
+    for k,r in enumerate(range(150,520,46)):
+        for a,b in ((np.pi*1.02,np.pi*1.44),(np.pi*1.56,np.pi*1.98),(-.06,np.pi*.14),(np.pi*.86,np.pi*1.06)): p.line(arc(1480,400,r,r*.80,a+k*.02,b-k*.015),(66,66,78) if k%2 else (52,60,84),3.4-k*.25,.26+k*.04)
+    p.put(wall,1.,1.4,shade=.35)
+    p = Prop(1290,40,1680,F+16,523); c = 1480
+    # Block and stem.
+    p.poly([(c-150,F+4),(c+150,F+4),(c+118,F-58),(c-118,F-58)],INK); p.poly([(c-143,F),(c+143,F),(c+113,F-53),(c-113,F-53)],MID); p.sweep([(c-143,F),(c+143,F),(c+113,F-53),(c-113,F-53)],FACE,12,7.); p.line([(c-113,F-54),(c+113,F-54)],PALE,3.,.15)
+    p.box(c-25,F-190,c+25,F-52,INK); p.box(c-19,F-190,c+19,F-54,COPPER); p.line([(c-17,F-188),(c-17,F-58)],COPPER_LIT,4.,.12)
+    # The two tines.
+    u = [(c-104,92),(c-54,92),(c-54,430)]+arc(c,430,54,58,np.pi,0,16)+[(c+54,92),(c+104,92),(c+104,440)]+arc(c,440,104,122,0,np.pi,24)
+    p.poly([(x+(6 if x > c else -6),y+(5 if y > 430 else -6)) for x,y in u],INK); p.poly(u,COPPER)
+    p.sweep([(c-104,92),(c-54,92),(c-54,440),(c-104,440)],(112,76,57),12,8.); p.sweep([(c+54,92),(c+104,92),(c+104,440),(c+54,440)],(112,76,57),12,8.)
+    p.line([(c-102,440),(c-102,94),(c-56,94)],COPPER_LIT,4.4,.1); p.line([(c+56,430),(c+56,94),(c+102,94)],COPPER_LIT,3.6,.14); p.line(arc(c,440,100,117,np.pi*.98,np.pi*.55,20),COPPER_LIT,3.6,.15)
+    p.put(wall,1.,1.4,shade=.4); glow(wall,c,330,150,250,(66,44,24),.6,.35)
+    # Two gate frames. The game hangs the bars.
+    for i,x in enumerate((1000,1960)):
+        p = Prop(x-60,F-404,x+60,F+10,524+i)
+        for a in (x-40,x+40): p.rect(a-11,F-360,a+11,F,MID,LIT,4.)
+        p.rect(x-54,F-396,x+54,F-344,MID,PALE,4.); p.sweep([(x-54,F-396),(x+54,F-396),(x+54,F-344),(x-54,F-344)],FACE,8,6.); p.oval(x,F-370,11,11,INK); p.put(wall,1.,1.2,shade=.4)
+    # Cables from the plates to the gates they hold.
+    p = Prop(520,F-14,1990,F+58,530)
+    for a,b in ((560,1000),(1240,1960),(1720,1960)): p.line([(a,F+18),(a+40,F+34),((a+b)/2,F+41),(b-40,F+34),(b,F+8)],INK,8.,0); p.line([(a,F+17),(a+40,F+33),((a+b)/2,F+40),(b-40,F+33),(b,F+7)],EMBER,2.6,.14)
+    p.put(wall,1.,1.2,shade=.4)
+    # The warning, framed.
+    p = Prop(330,F-300,470,F-120,531); p.rect(346,F-286,454,F-136,DARK,LIT,4.); p.box(356,F-276,444,F-146,PAPER)
+    for i in range(6): p.line([(366,F-258+i*18),(430-(i*17)%26,F-257+i*18)],INK,3.,.12)
+    p.put(wall,1.,1.1,shade=.25); wall.save("echo")
+
+def archive():
+    """Every person the project ever touched, on one wheel. The game hangs and turns the wheel."""
+    wall = Wall(2640,F,541,(25,33,54),glow=[(960,400,360,.3),(1770,380,300,.32)],ceiling=130)
+    door(wall,0); door(wall,2640-315)
+    # The stand the wheel hangs in.
+    p = Prop(590,60,1330,F+12,542); c = 960
+    p.poly([(c-330,F+4),(c+330,F+4),(c+300,F-36),(c-300,F-36)],INK); p.poly([(c-323,F),(c+323,F),(c+296,F-31),(c-296,F-31)],MID); p.line([(c-296,F-32),(c+296,F-32)],PALE,3.,.18)
+    for sx in (-1,1): p.beam((c+sx*250,F-34),(c+sx*18,392),26,MID,PALE)
+    p.beam((c-292,F-110),(c+292,F-110),14,DARK); p.oval(c,400,44,44,INK); p.oval(c,400,38,38,FACE); p.put(wall,1.,1.4,shade=.4)
+    # Boxes that never made it onto the wheel are not kept. One slot in the wall is, for each person removed.
+    p = Prop(350,F-440,560,F-150,543); p.rect(366,F-424,544,F-166,DARK,LIT,4.)
+    for r in range(5):
+        for k in range(4):
+            x,y = 374+k*42,F-416+r*50; p.box(x,y,x+36,y+42,INK)
+            if (r*4+k)%7 != 3: p.box(x+3,y+4,x+33,y+39,(58,60,64) if (r+k)%3 else (92,90,82)); p.line([(x+7,y+13),(x+27,y+13)],INK,2.,0)
+    p.put(wall,1.,1.2,shade=.45)
+    # The board: where each of them stood.
+    p = Prop(1480,F-480,2060,F-60,544); p.rect(1500,F-460,2040,F-150,MID,PALE,6.); p.box(1516,F-444,2024,F-166,(40,58,88)); p.sweep([(1516,F-444),(2024,F-444),(2024,F-166),(1516,F-166)],(48,69,102),14,9.)
+    w = (142,164,192); p.line([(1530,F-226),(2010,F-226)],w,2.4,.1); p.ring(1756,F-318,62,70,w,2.4,.06); p.ring(1756,F-318,48,55,w,1.6,.08); p.line([(1980,F-226),(1980,F-344),(2010,F-344)],w,2.2,.05); p.rect(1536,F-268,1580,F-230,(40,58,88),w,2.)
+    for i in range(5): x = 1560+i*98; p.ring(x,F-204,17,6,WARM,2.2,.05)
+    p.beam((1560,F-148),(1546,F-2),9,DARK); p.beam((1980,F-148),(1994,F-2),9,DARK); p.put(wall,1.,1.2,shade=.3)
+    glow(wall,1770,F-320,270,160,(40,50,66),.6,.2); wall.save("archive")
+
+def wheel():
+    def d(p):
+        c = 320
+        for i in range(36):
+            t = i*np.pi/18; q = lambda r,a: (c+r*np.cos(t+a),c+r*np.sin(t+a)); f = ((104,101,92),(74,78,88),(88,84,76),(58,64,80))[i*7%4]
+            p.poly([q(150,-.085),q(300+i*5%14,-.062),q(304+i*5%14,.062),q(150,.085)],INK); p.poly([q(152,-.066),q(296+i*5%14,-.05),q(300+i*5%14,.05),q(152,.066)],f)
+            p.line([q(286,-.044),q(289,.044)],PALE,2.4,.1); p.line([q(262,-.03),q(264,.03)],INK,2.,.1)
+        p.oval(c,c,160,160,INK); p.oval(c,c,152,152,MID); p.ring(c,c,148,148,PALE,4.,.15,2.8,5.4); p.oval(c,c,112,112,INK)
+        for i in range(6): t = i*np.pi/3; p.beam((c+30*np.cos(t),c+30*np.sin(t)),(c+134*np.cos(t),c+134*np.sin(t)),18,FACE)
+        p.oval(c,c,40,40,INK); p.oval(c,c,34,34,COPPER); p.oval(c,c,13,13,WARM)
+    loose("wheel",640,d)
+
+TANKS = ((760,120,480),(1170,120,300),(1540,120,180))  # one width, so a mark is worth the same everywhere
+def cryo():
+    """The cold that holds the stone still. Three glass vessels taller than a man."""
+    wall = Wall(2560,F,561,(26,40,60),glow=[(1180,420,520,.36)],ceiling=140)
+    door(wall,0); door(wall,2560-315)
+    p = Prop(560,60,1840,260,562); p.beam((580,150),(1820,150),34,MID,PALE); p.sweep([(580,133),(1820,133),(1820,167),(580,167)],FACE,34,6.)
+    for x in (640,960,1390,1760): p.box(x-10,126,x+10,176,INK); p.box(x-6,130,x+6,172,FACE); p.beam((x,60),(x,130),9,DARK)
+    p.put(wall,1.,1.3,shade=.45)
+    for i,(x,w,h) in enumerate(TANKS):
+        p = Prop(x-w-50,150,x+w+50,F+14,563+i); t = F-46-h
+        p.beam((x,150),(x,t-30),22,COPPER,COPPER_LIT); p.ring(x,t-52,26,10,INK,9.,0); p.ring(x,t-52,26,10,EMBER,5.,0)
+        p.rect(x-w-20,F-46,x+w+20,F,MID,LIT,5.); p.sweep([(x-w-20,F-46),(x+w+20,F-46),(x+w+20,F),(x-w-20,F)],FACE,9,6.)
+        p.poly([(x-w-6,t+6)]+arc(x,t+6,w+6,38,np.pi,2*np.pi,20)+[(x+w+6,t+6)],INK); p.poly(arc(x,t+4,w,32,np.pi,2*np.pi,20),FACE); p.line(arc(x,t+4,w-3,29,np.pi*1.05,np.pi*1.6,14),PALE,3.4,.1)
+        p.box(x-w-6,t,x+w+6,F-44,INK); p.box(x-w,t+4,x+w,F-48,(15,22,34)); p.sweep([(x-w,t+4),(x+w,t+4),(x+w,F-48),(x-w,F-48)],(21,31,47),10,12.)
+        for y in (t+4,F-54): p.box(x-w-10,y-6,x+w+10,y+6,INK); p.box(x-w-7,y-4,x+w+7,y+3,LIT)
+        n = (8,5,3)[i]
+        for k in range(1,n): y = F-54-60*k; p.line([(x+w-26,y),(x+w-4,y)],PAPER,3.,0)
+        p.box(x-20,F-40,x+20,F-8,PAPER); text(p,x-9,F-42,str(n),28,INK,0.); p.put(wall,1.,1.2,shade=.32)
+    # Frost where the pipes sweat, and what the gauge wants.
+    p = Prop(1720,F-360,2000,F+6,570); p.rect(1766,F-300,1954,F-150,MID,LIT,4.)
+    for x in (1814,1906): p.oval(x,F-240,36,36,INK); p.oval(x,F-240,32,32,PAPER); [p.line([(x+24*np.cos(a),F-240+24*np.sin(a)),(x+30*np.cos(a),F-240+30*np.sin(a))],INK,2.4,0) for a in np.linspace(np.pi*.8,np.pi*2.2,9)]; p.line([(x,F-240),(x,F-268)],(170,60,46),4.,0)
+    text(p,1780,F-190,"4  =  4",30,WARM,.03); p.beam((1800,F-148),(1800,F-3),9,DARK); p.beam((1920,F-148),(1920,F-3),9,DARK); p.put(wall,1.,1.2,shade=.3)
+    r = np.random.default_rng(5)
+    p = Prop(560,120,1840,F+20,571)
+    for x,w,h in TANKS:
+        for k in range(34):
+            u = x+r.uniform(-w-26,w+26)
+            if abs(u-x) < 40: continue
+            v = F-r.uniform(-4,10); p.poly([(u-7,v+4),(u,v-r.uniform(6,20)),(u+7,v+4)],(118,140,166) if k%3 else PALE)
+    p.put(wall,1.,1.,shade=.15); wall.save("cryo")
+
+def board():
+    """The hall from the front, in chalk on blue. The game stands the five of them on it."""
+    wall = bare((25,33,54),581,[(930,420,700,.25)]); w = (142,164,192); f = 640
+    p = Prop(120,50,1740,770,582); p.rect(150,80,1710,740,MID,PALE,8.); p.box(176,106,1684,714,(36,53,81)); p.sweep([(176,106),(1684,106),(1684,714),(176,714)],(43,63,95),46,16.)
+    p.line([(200,f),(1660,f)],w,3.4,.06)
+    for i in range(14): p.line([(210+i*108,f+4),(180+i*112,f+58)],(74,98,136),1.8,.2)
+    p.ring(930,370,196,226,w,4.,.05); p.ring(930,370,158,184,w,2.4,.07); p.ring(930,370,40,46,w,2.,.1)
+    for i in range(12): t = i*np.pi/6; p.line([(930+158*np.cos(t),370+184*np.sin(t)),(930+196*np.cos(t),370+226*np.sin(t))],w,2.2,.05)
+    p.line([(1530,f),(1530,300),(1654,300),(1654,f)],w,3.6,.05); p.ring(1636,470,6,6,w,3.,0)
+    p.line([(204,f),(204,540),(300,540),(300,f)],w,2.8,.08); p.rect(214,452,290,528,(30,45,70),w,2.); p.line([(224,508),(244,484),(256,500),(278,470)],w,2.,.05)
+    for sx in (170,1690):
+        for y in (98,722): p.oval(sx,y,8,8,INK); p.oval(sx,y,5,5,PALE)
+    p.put(wall,1.,1.4,shade=.22); keep(wall,"board")
+
+JOBS = {"board":board,"archive":archive,"wheel":wheel,"cryo":cryo,"echo":echo,"chrono":chrono,"chamber_after":lambda:chamber(False),"chamber_before":lambda:chamber(True),"chrono_close":chrono_close,"deck":deck,"bob":bob,"reel":reel}
 def go(n): JOBS[n]()
 if __name__ == "__main__":
     from multiprocessing import Pool

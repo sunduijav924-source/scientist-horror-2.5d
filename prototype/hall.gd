@@ -43,7 +43,7 @@ var room_floor := 742.
 
 const EXIT_X := 1610.0
 enum {EXIT, STAIRS, WARD, CAUGHT, END, WORKSHOP, CONTROL, ESCAPE, FINALE, POWER, HOLDING, MORGUE, VENT, LIFT, REST, CANTEEN, OFFICE,
-	CHRONO, CHAMBER}
+	CHRONO, CHAMBER, ECHO, ARCHIVE, CRYO}
 const ControlRoom = preload("res://camera/control_room.gd")
 var monitor_zoom := 0.
 # Workshop after the ward (Claude): charge the phone at the desk, read a note,
@@ -69,6 +69,9 @@ var panel := preload("res://power_panel/panel.gd").new()
 var photo := preload("res://photo17/photo.gd").new()
 var lower := preload("res://rooms/lower_floor.gd").new()
 var chrono := preload("res://rooms/chrono.gd").new()
+var archive := preload("res://rooms/archive.gd").new()
+var cryo := preload("res://rooms/cryo.gd").new()
+var echo := preload("res://rooms/echo.gd").new()
 var chamber := preload("res://rooms/chamber.gd").new()
 var deck := preload("res://rooms/tape_deck.gd").new()
 var upper := preload("res://rooms/upper_floor.gd").new()
@@ -92,7 +95,7 @@ var depth := 0.0  # №1 rises 35 px behind the walking line and steps forward
 var phone := preload("res://workshop/phone_view.gd").new()
 # Old computers in creature-free rooms (Claude). S saves by hand. Caught → E loads.
 const SaveGame = preload("res://save_game.gd")
-const TERMINALS := {EXIT: 184.0, WORKSHOP: 900.0}
+const TERMINALS := {EXIT: 184.0, WORKSHOP: 900.0, OFFICE: 1417.0, CRYO: 1860.0}
 var save_path := SaveGame.PATH
 var save_exists := false
 # A file on disk may come from an earlier playthrough, even from №1's part. Being caught
@@ -240,6 +243,9 @@ func reset():
 	chrono.reset()
 	deck.reset()
 	chamber.reset()
+	echo.reset()
+	archive.reset()
+	cryo.reset()
 	papers.reset()
 	tasks.reset()
 	map.reset()
@@ -295,6 +301,9 @@ func begin_first(from_second := true):
 	chrono.reset()
 	deck.reset()
 	chamber.reset()
+	echo.reset()
+	archive.reset()
+	cryo.reset()
 	papers.reset()
 	tasks.begin_first()
 	map.visited[1] = {}
@@ -506,6 +515,8 @@ func set_room(next:int, spawn:float):
 	papers.open = ""
 	upper.safe = false
 	chrono.open = false
+	archive.open = false
+	cryo.open = false
 	deck.open = false
 	encounter.clock = 0.  # time in this room, also drives the first caption
 	if phase == WARD:
@@ -524,6 +535,7 @@ func set_room(next:int, spawn:float):
 	if phase in [STAIRS,WARD]: encounter.restart(phase == STAIRS,route.dark(self),x > to(1400.))
 	if lower.has(self,phase): lower.enter(self,phase)
 	elif upper.has(self,phase): upper.enter(self,phase)
+	elif phase == ECHO: echo.enter(self)
 	hiding = false
 	facing = 1
 	frame = 0
@@ -565,6 +577,7 @@ func passage_input(key:Key):
 		resume_or_restart()
 	elif key == KEY_G and flask_key():
 		pass
+	elif key == KEY_S and phase in [OFFICE,CRYO]: save_game()
 	elif phase != CAUGHT and key != KEY_R and (lower.input(self,key) or upper.input(self,key) or route.input(self,key)):
 		pass
 	elif phase == WORKSHOP:
@@ -586,11 +599,13 @@ func passage_input(key:Key):
 			set_room(WARD,245)
 		else:
 			restart()
+	elif phase == CRYO and key in [KEY_E,KEY_SPACE]: cryo.input(self)
+	elif phase == ECHO and key in [KEY_E,KEY_SPACE]: echo.input(self)
 	elif phase == ESCAPE and key in [KEY_E,KEY_SPACE]:
 		if ending.at_gate(self): ending.leave(self)
 	elif phase == STAIRS and key in [KEY_E,KEY_SPACE]:
 		if ending.at_climb(self):
-			set_room(ESCAPE,120)
+			set_room(ECHO,290)
 		elif x >= to(1590):
 			set_room(WARD,245)
 		elif absf(x-to(500)) < 100:
@@ -668,7 +683,13 @@ func draw_passage(feet:Vector2):
 			caption(65,"Танхимд буцаж, цагийн машины дэргэдээс бууг ол" if gun_state == Gun.ON_FLOOR else "Танхимд буц",25,PALE)
 		elif encounter.clock < 3. or Input.is_physical_key_pressed(KEY_TAB):
 			caption(65,"Хяналтын өрөө     ·     Гэрэлтэй дэлгэцэд ойрт",25,PALE)
-	elif upper.has(self,phase): upper.prompts(self,at)
+	elif upper.has(self,phase):
+		upper.prompts(self,at)
+		if phase == OFFICE: draw_terminal(at)
+	elif phase == ECHO: echo.prompts(self,at)
+	elif phase == CRYO:
+		cryo.prompts(self,at)
+		if not cryo.open: draw_terminal(at)
 	elif character == 2 and (phase == POWER or lower.has(self,phase)): lower.prompts(self,at)
 	elif character == 1 and phase in [WARD,WORKSHOP,POWER]:
 		route.prompts(self,at)
@@ -820,6 +841,14 @@ func _unhandled_key_input(event: InputEvent):
 			recall.after(papers.open)
 			papers.open = ""
 			queue_redraw()
+		return
+	if archive.open:
+		archive.key(self,event.physical_keycode)
+		queue_redraw()
+		return
+	if cryo.open:
+		cryo.key(event.physical_keycode)
+		queue_redraw()
 		return
 	if chamber.choosing:
 		chamber.key(event.physical_keycode)
@@ -980,6 +1009,11 @@ func advance(direction: int, delta: float):
 			recording.process_mode = Node.PROCESS_MODE_INHERIT
 		queue_redraw()
 		return
+	if phase == ARCHIVE: archive.advance(delta)
+	if phase == CRYO: cryo.advance(self,delta)
+	if archive.open or cryo.open:
+		queue_redraw()
+		return
 	if chamber.choosing:
 		chamber.time += delta
 		queue_redraw()
@@ -1053,17 +1087,20 @@ func advance(direction: int, delta: float):
 		distance += absf(x-old)
 		frame = ([1,2,0,2] if character == 2 else [1,2,3,2])[int(distance/42)%4]
 		depth = move_toward(depth,0.,absf(x-old)*.4)
+	if phase == ECHO:
+		x = echo.limit(old,x)
+		echo.advance(self,delta)
 	route.advance(self,delta,old)
 	layout.follow(x,facing,delta)
 	slide()
 	if lower.has(self,phase):
 		lower.advance(self,delta)
-		if phase == VENT and x >= to(1700.): set_room(LIFT,170)
+		if phase == VENT and x >= to(1700.): set_room(CRYO,290)
 	if phase == WARD or upper.haunted(self):
 		if upper.calm > 0.: upper.listen(self,delta)
 		elif encounter.advance(x,hiding,walking,delta,running):
 			catch_player()
-	elif phase in [STAIRS,CONTROL,ESCAPE,POWER,REST,CANTEEN,CHRONO,OFFICE,CHAMBER,HOLDING,MORGUE,VENT,LIFT]:
+	elif phase in [STAIRS,CONTROL,ESCAPE,POWER,REST,CANTEEN,CHRONO,ARCHIVE,OFFICE,ECHO,CRYO,CHAMBER,HOLDING,MORGUE,VENT,LIFT]:
 		encounter.clock += delta
 	elif phase == WORKSHOP:
 		encounter.clock += delta
@@ -1257,6 +1294,8 @@ func _draw():
 		if encounter.visible and not encounter.show_behind_parent: layout.paint(self)
 		if upper.has(self,phase): upper.paint_room(self)
 		if phase == CHAMBER: chamber.paint_room(self)
+		if phase == ECHO: echo.paint_room(self)
+		if phase == CRYO: cryo.paint_room(self)
 		if phase == POWER:
 			route.paint_switches(self)
 		if phase == STAIRS and character == 1 and not ending.taken:
@@ -1327,6 +1366,14 @@ func _draw():
 	if papers.open != "":
 		prompt.hide()
 		modal = papers.paint
+		return
+	if archive.open:
+		prompt.hide()
+		modal = archive.paint_close
+		return
+	if cryo.open:
+		prompt.hide()
+		modal = cryo.paint_keys
 		return
 	if chamber.choosing:
 		prompt.hide()
