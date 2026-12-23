@@ -77,7 +77,7 @@ func listen(game, delta: float):
 func paint_dark(game):
 	# One flicker, then only the small battery lamp by the way out.
 	var out := smoothstep(.35,.45,since)-.7*(smoothstep(.55,.6,since)-smoothstep(.75,.9,since))
-	for i in 3: game.draw_rect(game.layout.view(),Color(.008,.012,.03,.37*out))
+	for i in 3: game.draw_rect(game.layout.view(),Color(.008,.012,.03,.27*out))
 	var lamp := Vector2(92,330)
 	game.draw_rect(Rect2(lamp-Vector2(17,8),Vector2(34,16)),Color("0a0c13"))
 	for i in range(12,0,-1): game.draw_circle(lamp,i*11.,Color(.85,.2,.16,.014*out))

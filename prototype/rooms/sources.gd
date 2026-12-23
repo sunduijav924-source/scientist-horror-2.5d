@@ -54,12 +54,12 @@ func draw_actor(game,sheet:Texture2D,crop:Rect2,size:Vector2,feet:Vector2,direct
 	var dark:bool = (room == "ward" and game.route.dark(game)) or game.upper.dark(game)
 	var ground := feet if room.is_empty() else Vector2(feet.x,game.room_floor)
 	configure(game.material,room,ground,sheet,crop,size,direction,game.route.power,dark,game.ending.taken)
-	var tint := Vector3(.69,.75,.91)
+	var tint := Vector3(.98,1.01,1.12)  # a shade above the wall, as in lab-stairwell-v3
 	if room.is_empty():
 		# Hall already projects both the ceiling and machine shadows.
 		tint = Vector3(.77,.79,.86)
 	else:
-		if dark: tint = Vector3(.29,.32,.41)
+		if dark: tint = Vector3(.37,.41,.52)
 		# Hiding or climbing onto furniture must never turn off the room light.
 		game.material.set_shader_parameter("shadow_strength",.15 if custom_pose else 1.)
 		layer(game,Rect2(0,ground.y,game.layout.width,80.),FLOOR_UV,game.layout.picture)

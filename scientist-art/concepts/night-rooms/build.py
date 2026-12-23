@@ -5,7 +5,9 @@ import sys, pathlib
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"long-rooms"))
 import numpy as np
 from PIL import Image
-from build_rooms import Wall, H, ROOT, OUT
+from build_rooms import H, ROOT, OUT
+import brush
+from brush import Wall
 from props import Prop, glow, text, INK, DARK, MID, FACE, LIT, PALE
 from devices import dial, arc, WARM, EMBER, COPPER, COPPER_LIT, PAPER
 CLOSE = ROOT/"rooms/close"
@@ -69,9 +71,10 @@ def ring(wall, x, seed, alive, broken=False):
     if alive: glow(wall,*c,150,150,(74,54,28),.62,.4); glow(wall,u,F-76,54,54,(92,62,26),.8,.1)
 
 def chamber(past):
-    tint = (42,40,45) if past else (22,32,54)
+    tint = (43,34,30) if past else (22,32,54)
     wall = Wall(2700,F,431,tint,glow=[(1660,300,430,.5 if past else .1),(560,420,360,.2)],ceiling=150)
     door(wall,0)
+    if past: wall.p[:,:330] *= 1+(np.array((1.0,.86,.62))-1)*np.clip((330-np.arange(330))/60.,0,1)[None,:,None]
     # A gallery window: they stood behind glass and wrote.
     p = Prop(1000,130,2250,372,433); p.rect(1030,166,2220,330,DARK,LIT,5.)
     for i in range(6):
